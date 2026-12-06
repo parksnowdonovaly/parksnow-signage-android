@@ -222,7 +222,8 @@ function updateNavigation() {
   const displayOpen = canOpen && view === 'display';
   const section = expanded || users || displayOpen || view === 'connection' ? location.hash : '#overview';
   element('overview').hidden = expanded || users || displayOpen || view === 'connection';
-  element('connection').hidden = expanded || users || displayOpen;
+  element('connection').hidden = expanded || users || displayOpen || (Boolean(user) && view !== 'connection');
+  element('quick-links').hidden = !user;
   element('content-view').hidden = !expanded;
   element('users-view').hidden = !users;
   for (const link of document.querySelectorAll('[data-admin]')) link.hidden = !admin;

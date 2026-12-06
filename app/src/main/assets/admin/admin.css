@@ -94,3 +94,86 @@ button.danger { background:var(--surface); color:var(--bad); border-color:var(--
 #account-connection form, #users-view form { max-width:32rem; justify-items:start; }
 #account-connection form .field, #users-view form .field { width:100%; }
 #account-connection button { margin-top:10px; }
+
+/* ParkSnow administration */
+:root {
+  --canvas: #f3f5ef;
+  --surface: #fcfdf9;
+  --text: #19271f;
+  --muted: #506258;
+  --line: #d7dfd4;
+  --accent: #205743;
+  --accent-text: #fff;
+  --active: #e1eee3;
+  --shadow: 0 2px 6px #152b1b09;
+  --hero: #14392e;
+  --hero-end: #214f40;
+  --hero-text: #fbfff8;
+  --hero-muted: #c8e5d6;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+:root[data-theme="dark"] {
+  --canvas: #111915;
+  --surface: #19241d;
+  --text: #edf5ed;
+  --muted: #b1c2b5;
+  --line: #32443a;
+  --accent: #a9dec1;
+  --accent-text: #122a1d;
+  --active: #2a4335;
+  --shadow: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --canvas: #111915;
+    --surface: #19241d;
+    --text: #edf5ed;
+    --muted: #b1c2b5;
+    --line: #32443a;
+    --accent: #a9dec1;
+    --accent-text: #122a1d;
+    --active: #2a4335;
+    --shadow: none;
+  }
+}
+.shell { grid-template-columns: 248px minmax(0, 1fr); align-items: start; }
+.sidebar { position:sticky; top:0; min-height:100vh; padding:24px 16px; gap:30px; }
+.brand { font-size:1.13rem; }
+.mark { background:#235844; }
+.mark::after { background:#d3f0b5; clip-path:polygon(0 90%,38% 20%,57% 51%,70% 31%,100% 90%,70% 72%,54% 83%,36% 62%); }
+.nav-link { display:flex; align-items:center; gap:10px; min-height:42px; }
+.nav-link[aria-current] { box-shadow:inset 3px 0 var(--accent); }
+.nav-icon { display:grid; place-items:center; flex:0 0 25px; width:25px; height:25px; border-radius:7px; color:var(--accent); background:var(--active); font-size:16px; line-height:1; }
+.preferences { padding-top:16px; border-top:1px solid var(--line); }
+.topbar { min-height:58px; }
+.status { padding:5px 10px; border:1px solid var(--line); border-radius:999px; background:var(--canvas); font-size:.78rem; }
+.content { max-width:1250px; gap:24px; padding:clamp(20px,4vw,48px); }
+.overview-banner { min-height:205px; padding:clamp(22px,5vw,47px); border-radius:20px; color:var(--hero-text); background:radial-gradient(ellipse at 92% 10%,#68a57845,transparent 58%),linear-gradient(123deg,var(--hero),var(--hero-end)); }
+.overview-banner p { color:var(--hero-muted); }
+.overview-banner button.secondary { background:#173b30; color:var(--hero-text); border-color:#83ab94; }
+.overview-banner button:focus-visible { outline-color:var(--hero-text); }
+.overview-banner h1 { font-size:clamp(2rem,4vw,3.55rem); }
+.metrics { gap:14px; margin-top:16px; }
+.metrics > div,.panel { border-radius:16px; }
+.metrics dd { font-size:clamp(1.35rem,3vw,2.1rem); letter-spacing:-.045em; }
+.quick-links { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:12px; margin-top:24px; }
+.quick-links a { min-height:65px; padding:14px; display:flex; align-items:center; gap:10px; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:12px; text-decoration:none; }
+.quick-links a:hover { border-color:var(--accent); }
+.quick-links strong { flex:1; font-size:.93rem; }
+.quick-links a > span:last-child { color:var(--accent); }
+.dropzone { background:var(--active); border-color:var(--accent); padding:22px; }
+.preview { border:1px solid var(--line); min-height:135px; }
+.record { background:var(--canvas); padding:12px; }
+#connection { width:min(100%,38rem); }
+#account-connection form button { justify-self:stretch; }
+@media (max-width:760px) {
+  .sidebar { position:static; min-height:0; }
+  .sidebar nav { display:flex; flex-wrap:wrap; gap:4px; min-width:0; }
+  .sidebar .nav-link { min-height:36px; gap:5px; padding:4px 7px; white-space:nowrap; }
+  .sidebar .preferences { padding-top:10px; }
+  .overview-banner { min-height:155px; }
+}
+@media (max-width:470px) {
+  .overview-banner { gap:18px; }
+  .quick-links { grid-template-columns:1fr; }
+}

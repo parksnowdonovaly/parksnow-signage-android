@@ -13,13 +13,13 @@
     <aside class="sidebar">
       <a class="brand" href="/" aria-label="ParkSnow Signage"><span class="mark" aria-hidden="true"></span><span>ParkSnow <small>Signage</small></span></a>
       <nav aria-label="ParkSnow">
-        <a class="nav-link" href="#overview" aria-current="page" data-i18n="overview">Prehľad</a>
-        <a class="nav-link" href="#media" data-i18n="media">Médiá</a>
-        <a class="nav-link" href="#playlists" data-i18n="playlists">Playlisty</a>
-        <a class="nav-link" href="#schedule" data-admin hidden data-i18n="schedule">Harmonogram</a>
-        <a class="nav-link" href="#display" data-admin hidden data-i18n="display">Obrazovka</a>
-        <a class="nav-link" href="#users" data-admin hidden data-i18n="users">Účty</a>
-        <a class="nav-link" href="#connection" data-i18n="connection">Pripojenie</a>
+        <a class="nav-link" href="#overview" aria-current="page"><span class="nav-icon" aria-hidden="true">▦</span><span data-i18n="overview">Prehľad</span></a>
+        <a class="nav-link" href="#media"><span class="nav-icon" aria-hidden="true">▧</span><span data-i18n="media">Médiá</span></a>
+        <a class="nav-link" href="#playlists"><span class="nav-icon" aria-hidden="true">☷</span><span data-i18n="playlists">Playlisty</span></a>
+        <a class="nav-link" href="#schedule" data-admin hidden><span class="nav-icon" aria-hidden="true">◷</span><span data-i18n="schedule">Harmonogram</span></a>
+        <a class="nav-link" href="#display" data-admin hidden><span class="nav-icon" aria-hidden="true">▣</span><span data-i18n="display">Obrazovka</span></a>
+        <a class="nav-link" href="#users" data-admin hidden><span class="nav-icon" aria-hidden="true">♙</span><span data-i18n="users">Účty</span></a>
+        <a class="nav-link" href="#connection"><span class="nav-icon" aria-hidden="true">↔</span><span data-i18n="connection">Pripojenie</span></a>
       </nav>
       <div class="preferences">
         <label><span data-i18n="language">Jazyk</span>
@@ -34,16 +34,21 @@
       <header class="topbar"><span data-i18n="device">Lokálne zariadenie</span><span class="status" id="status" data-state="idle" role="status">Odpojené</span></header>
       <div class="content">
         <section id="overview" aria-labelledby="overview-title">
-          <div class="section-head">
+          <div class="section-head overview-banner">
             <div><h1 id="overview-title" data-i18n="overview">Prehľad</h1><p data-i18n="summary">Aktuálny stav lokálneho servera ParkSnow.</p></div>
             <button type="button" class="secondary" id="refresh" disabled data-i18n="refresh">Obnoviť</button>
           </div>
           <dl class="metrics">
             <div><dt data-i18n="version">Verzia aplikácie</dt><dd id="version">—</dd></div>
-            <div><dt data-i18n="port">Port HTTP</dt><dd id="port">—</dd></div>
+            <div><dt data-i18n="port">Port HTTPS</dt><dd id="port">—</dd></div>
             <div><dt data-i18n="uptime">Doba behu servera</dt><dd id="uptime">—</dd></div>
           </dl>
           <p class="updated" id="updated" hidden></p>
+          <div class="quick-links" id="quick-links" hidden>
+            <a href="#media"><span class="nav-icon" aria-hidden="true">▧</span><strong data-i18n="media">Médiá</strong><span aria-hidden="true">↗</span></a>
+            <a href="#playlists"><span class="nav-icon" aria-hidden="true">☷</span><strong data-i18n="playlists">Playlisty</strong><span aria-hidden="true">↗</span></a>
+            <a href="#schedule" data-admin hidden><span class="nav-icon" aria-hidden="true">◷</span><strong data-i18n="schedule">Harmonogram</strong><span aria-hidden="true">↗</span></a>
+          </div>
         </section>
         <section id="content-view" class="content-stack" hidden></section>
         <section id="display-view" class="content-stack" hidden></section>
