@@ -1,6 +1,6 @@
 # ParkSnow Signage
 
-Lokálny digital signage systém pre Android vo vývoji. Prvá etapa obsahuje Android TV obrazovku a debug skúšku návratu ParkSnow do popredia. Na cieľovom Philipse sa návrat na QEX robí ovládačom cez **SOURCE → Custom**.
+Lokálny digital signage systém pre Android vo vývoji. Aplikácia obsahuje Android TV obrazovku, debug skúšku návratu ParkSnow do popredia a ručne spúšťaný lokálny HTTP server. Na cieľovom Philipse sa návrat na QEX robí ovládačom cez **SOURCE → Custom**.
 
 ## Zostavenie
 
@@ -16,7 +16,7 @@ Debug APK sa vytvorí v `app/build/outputs/apk/debug/app-debug.apk`. Minimálne 
 ## Vývoj
 
 1. **Android TV a prepínanie** — spustenie z TV launchera, ručné odovzdanie obrazovky a debug skúška obmedzení Androidu. [Testovací postup](docs/switch-probe.md)
-2. **Lokálny server** — služba, stav a autentifikované ovládanie cez REST API.
+2. **Lokálny server** — služba a autentifikované čítanie stavu. [Použitie a dokumentácia REST API](docs/local-api.md)
 3. **Prehrávač a úložisko** — Media3, spracovanie médií, správa kapacity a prehrávanie bez internetu.
 4. **Webová administrácia** — statický frontend zabalený do APK.
 5. **Playlisty a harmonogramy** — atomické zmeny, plánovanie a platnosť obsahu.
@@ -26,6 +26,6 @@ Debug APK sa vytvorí v `app/build/outputs/apk/debug/app-debug.apk`. Minimálne 
 9. **Aktualizácie** — podpísané APK, kontrola integrity, záloha a systémové potvrdenie.
 10. **Diagnostika a záťažové testy** — export, rotácia logov a skúška dlhodobej prevádzky.
 
-Architektúra počíta s oddelením Android prehrávača, úložiska a plánovania od HTTP adaptéra a webového rozhrania. Ovládanie obrazovky a aktualizácie budú samostatné adaptéry. V prvej etape je ovládanie popredia izolované v debug source sete. HTTP API a produkčné adaptéry zatiaľ neexistujú.
+Architektúra počíta s oddelením Android prehrávača, úložiska a plánovania od HTTP adaptéra a webového rozhrania. Ovládanie obrazovky a aktualizácie budú samostatné adaptéry. V prvej etape je ovládanie popredia izolované v debug source sete. Lokálnu službu a rozhranie HTTP obsahuje balík `server`. Prehrávač, webová administrácia a produkčné adaptéry sú ďalšie etapy.
 
 [MIT licencia](LICENSE)

@@ -1,0 +1,11 @@
+<resources>
+    <string name="server_title">ParkSnow local server</string>
+    <string name="server_listening">HTTP server running on port %1$d</string>
+    <string name="server_show_token">Show API token</string>
+    <string name="server_hide_token">Hide API token</string>
+    <string name="server_port_label">HTTP port (1024–65535)</string>
+    <string name="server_start">Start local server</string>
+    <string name="server_stop">Stop local server</string>
+    <string name="server_port_error">Could not open port %1$d. Check whether another app is already using it.</string>
+    <string name="server_permission_denied">Allow local network access in Android settings to start the server.</string>
+</resources>

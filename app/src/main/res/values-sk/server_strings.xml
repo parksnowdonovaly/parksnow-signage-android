@@ -1,0 +1,11 @@
+<resources>
+    <string name="server_title">Lokálny server ParkSnow</string>
+    <string name="server_listening">HTTP server beží na porte %1$d</string>
+    <string name="server_show_token">Zobraziť token API</string>
+    <string name="server_hide_token">Skryť token API</string>
+    <string name="server_port_label">Port HTTP (1024–65535)</string>
+    <string name="server_start">Spustiť lokálny server</string>
+    <string name="server_stop">Zastaviť lokálny server</string>
+    <string name="server_port_error">Port %1$d sa nepodarilo otvoriť. Skontrolujte, či ho už nepoužíva iná aplikácia.</string>
+    <string name="server_permission_denied">Na spustenie servera povoľte prístup k lokálnej sieti v nastaveniach Androidu.</string>
+</resources>

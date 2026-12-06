@@ -5,6 +5,8 @@ import android.util.Log
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import sk.parksnow.signage.server.LocalServerControls
 import sk.parksnow.signage.ui.theme.ParkSnowSignageTheme
 
 class MainActivity : ComponentActivity() {
@@ -26,7 +29,7 @@ class MainActivity : ComponentActivity() {
             ParkSnowSignageTheme {
                 Surface(Modifier.fillMaxSize()) {
                     Column(
-                        modifier = Modifier.padding(48.dp),
+                        modifier = Modifier.verticalScroll(rememberScrollState()).padding(32.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -36,6 +39,7 @@ class MainActivity : ComponentActivity() {
                             Text("Opustiť ParkSnow")
                         }
                         SwitchTestControls()
+                        LocalServerControls()
                     }
                 }
             }
