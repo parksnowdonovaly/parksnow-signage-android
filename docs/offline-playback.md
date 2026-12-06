@@ -1,0 +1,24 @@
+# Offline prehrávanie
+
+V ParkSnow vyberte **Importovať médiá** a zvoľte jeden alebo viac súborov v systémovom výbere. Podporované sú MP4 s videom, JPEG, PNG a WebP. Nastavte dĺžku obrázka v sekundách a vyberte **Prehrať offline**. Prehrávač zobrazí všetky importované položky v poradí importu a po poslednej zopakuje prvú. Na ukončenie použite tlačidlo Späť. Po dočasnom odchode z prehrávača aplikácia uvoľní dekodér a po návrate pokračuje z uloženej pozície.
+
+Niektoré Android TV majú iba zástupnú aplikáciu pre systémový výber súborov. Alternatívou je **Importovať z priečinka Inbox**. Pri autorizovanom ADB možno naplniť priečinok aplikácie bez rootu. Nasledujúci príklad cieli výlučne na TV emulátor.
+
+```sh
+adb -s emulator-5554 shell mkdir -p /sdcard/Android/data/sk.parksnow.signage/files/inbox
+adb -s emulator-5554 push 01-video.mp4 /sdcard/Android/data/sk.parksnow.signage/files/inbox/
+adb -s emulator-5554 push 02-obrazok.png /sdcard/Android/data/sk.parksnow.signage/files/inbox/
+```
+
+Inbox sa spracuje podľa názvu súboru. Vyčistite ho ručne až po úspešnom importe, ak rovnaké súbory pri ďalšom importe nechcete pridať druhýkrát. Prehrávanie používa interné kópie, ktoré po importe fungujú aj bez pôvodného súboru, USB média, servera alebo internetu.
+
+## Úložisko a prehrávač
+
+- Import kopíruje súbor po častiach do dočasného súboru. Po kontrole formátu ho atomicky premenuje v rovnakom adresári. Pred importom a počas kopírovania sleduje limit knižnice 16 GiB a rezervu voľného miesta 2 GiB. Obrázky majú limit 12 megapixelov a 32 MiB.
+- Interné kópie sú mimo systémovej zálohy aplikácie. Nedokončené importy sa nepridajú do prehrávania a pri nasledujúcom importe sa odstránia.
+- Media3 číta výhradne lokálne súbory. Používa jeden playlist ExoPlayera, prednačítavanie nasledujúcej položky a celoobrazovkový výstup cez `SurfaceView`. Plynulosť prechodov a dekódovanie H.264/H.265 závisia aj od dekodéra zariadenia. [Výstupné plochy Media3](https://developer.android.com/media/media3/ui/surface)
+- Trvanie obrázka sa nastavuje spoločne pre spustený cyklus. Samostatné playlisty, trvanie na položku, správa knižnice cez web a konfigurovateľný limit úložiska patria do ďalších etáp.
+
+## Overenie etapy
+
+Na ARM64 Android TV emulátore (SDK 36, výstup 1080p) prešla slučka cez 4K zdroj H.264, PNG, zdroj H.265, JPEG a WebP až po opätovné vykreslenie prvého videa. Test prebiehal v režime lietadlo s vypnutou Wi-Fi a po odstránení zdrojových kópií z Inboxu. Overil sa aj návrat z plochy a obnovenie po uspatí obrazovky. Test na Philipse bude súčasťou záverečného overenia na hardvéri.

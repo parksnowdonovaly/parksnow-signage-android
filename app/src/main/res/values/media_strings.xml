@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_count">Local files: %1$d</string>
+    <string name="media_import">Import media</string>
+    <string name="media_import_inbox">Import from Inbox</string>
+    <string name="media_inbox_empty">The app\'s Inbox has no supported files.</string>
+    <string name="media_importing">Importing media</string>
+    <string name="media_capacity">Import stopped at the storage limit or minimum free space.</string>
+    <string name="media_invalid">A file was skipped. Use MP4 video or a JPEG, PNG or WebP image up to 12 megapixels and 32 MiB.</string>
+    <string name="media_import_error">A file could not be copied. Check the source and try again.</string>
+    <string name="media_picker_unavailable">This device has no compatible document picker.</string>
+    <string name="media_image_seconds">Image duration in seconds (1–300)</string>
+    <string name="media_play">Play offline</string>
+    <string name="media_empty">The local library is empty. Press Back to import media.</string>
+    <string name="media_playback_failed">These media files could not be played. Press Back to return.</string>
+</resources>

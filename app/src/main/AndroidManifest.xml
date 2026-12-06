@@ -29,6 +29,9 @@
                 android:value="User-started local digital signage HTTP administration" />
         </service>
         <activity
+            android:name=".player.OfflinePlayerActivity"
+            android:exported="false" />
+        <activity
             android:name=".MainActivity"
             android:exported="true"
             android:theme="@style/Theme.ParkSnowSignage"
