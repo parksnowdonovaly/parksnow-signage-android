@@ -1,0 +1,24 @@
+/* Standalone player surface. Never inherits administration light/dark mode. */
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; }
+.notice-screen { background: var(--parksnow-deep); color: white; font-family: "Space Grotesk", sans-serif; --notice-accent: var(--parksnow-cyan); }
+.notice-screen--operation { --notice-accent: var(--parksnow-orange); }
+.notice-screen--urgent { background: var(--parksnow-navy); --notice-accent: var(--parksnow-orange); }
+.notice-board { height: 100%; display: grid; grid-template-rows: auto minmax(0,1fr) auto; gap: 3vh; padding: 4vh 5vw 3vh; border-top: .9vh solid var(--notice-accent); }
+.notice-board header { display: flex; align-items: center; justify-content: space-between; gap: 4vw; }
+.notice-board header img { width: 18vw; max-height: 12vh; object-fit: contain; object-position: left; }
+.notice-kind { display: inline-flex; align-items: center; gap: 1vw; color: var(--notice-accent); font-size: 1.8vw; }
+.notice-kind svg { width: 2.6vw; height: 2.6vw; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.notice-languages { min-height: 0; display: grid; align-items: center; --fit: 1; }
+.notice-languages section { min-width: 0; max-height: 100%; }
+.notice-languages :is(h1,h2) { font: 700 calc(5.1vw * var(--fit))/1.12 "Neulis Cursive", sans-serif; margin: 0; overflow-wrap: anywhere; }
+.notice-languages h2 { font-size: calc(3.7vw * var(--fit)); font-weight: 300; margin-top: calc(1.2vh * var(--fit)); }
+.notice-information { margin-top: calc(3.5vh * var(--fit)); }
+.notice-languages p { font-size: calc(2.8vw * var(--fit)); font-weight: 500; line-height: 1.35; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.notice-languages p[lang="en"] { font-size: calc(2.35vw * var(--fit)); font-weight: 300; margin-top: calc(1.4vh * var(--fit)); }
+.notice-languages--bilingual h1 { font-size: calc(4.6vw * var(--fit)); }
+.notice-languages--bilingual p[lang="sk"] { font-size: calc(2.6vw * var(--fit)); }
+.notice-board footer { font-size: 1.2vw; opacity: .72; letter-spacing: .08em; }
+@font-face { font-family:"Neulis Cursive"; src:url("../admin/Neulis-Bold.woff2") format("woff2"); font-weight:700; }
+@font-face { font-family:"Space Grotesk"; src:url("../admin/space-grotesk.ttf") format("truetype"); font-weight:300 700; }
+:root { --parksnow-deep:#081d2b; --parksnow-cyan:#00beff; --parksnow-orange:#ffad5c; --parksnow-navy:#002b4f; }

@@ -2,6 +2,10 @@ package sk.parksnow.signage.player
 
 import android.annotation.SuppressLint
 import android.net.Uri
+import android.os.SystemClock
+import android.text.TextUtils
+import sk.parksnow.signage.content.Notice
+import sk.parksnow.signage.content.Notices
 import android.os.Bundle
 import android.util.Log
 import android.view.View
@@ -49,6 +53,10 @@ class OfflinePlayerActivity : ComponentActivity() {
     private var resumePositionMs = 0L
     private var applied: List<PlaybackEntry>? = null
     private var desired: List<PlaybackEntry> = emptyList()
+    private var activeNotice: Notice? = null
+    private var noticeUntil = 0L
+    private var completedItems = 0L
+    private val lastNoticeAt = mutableMapOf<String, Long>()
     private val failedIds = mutableSetOf<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -69,6 +77,7 @@ class OfflinePlayerActivity : ComponentActivity() {
             return
         }
         loading = lifecycleScope.launch {
+            val notices = Notices(applicationContext)
             val repository = ContentRepository(applicationContext)
             val seconds = intent.getIntExtra(IMAGE_DURATION_SECONDS, 8).coerceIn(1, 300)
             while (isActive) {
@@ -80,6 +89,11 @@ class OfflinePlayerActivity : ComponentActivity() {
                     continue
                 }
                 desired = entries
+                updateNotice(notices, entries.isEmpty())
+                if (activeNotice != null) {
+                    delay(1_000)
+                    continue
+                }
                 if (desired != applied && (player == null || player?.mediaItemCount == 0)) {
                     applyProgram(restorePosition = applied == null)
                 }
@@ -91,7 +105,7 @@ class OfflinePlayerActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         resumed = true
-        player?.play()
+        if (activeNotice == null) player?.play()
         clockView?.onResume()
         val insets = WindowCompat.getInsetsController(window, window.decorView)
         insets.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -118,6 +132,7 @@ class OfflinePlayerActivity : ComponentActivity() {
         player?.release()
         player = null
         applied = null
+        activeNotice = null
         hideClock()
         super.onStop()
     }
@@ -165,12 +180,16 @@ class OfflinePlayerActivity : ComponentActivity() {
         exo.setAudioAttributes(AudioAttributes.DEFAULT, true)
         exo.addListener(object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {
+                    completedItems++
+                    updateNotice(Notices(applicationContext), noMedia = false)
+                }
                 mediaItem?.localConfiguration?.mimeType?.let { Log.d(TAG, "item=$it reason=$reason") }
                 if (desired != applied && (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
                         reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)
                 ) {
                     playerView.post {
-                        if (player === exo && desired != applied) applyProgram()
+                        if (player === exo && activeNotice == null && desired != applied) applyProgram()
                     }
                 }
             }
@@ -204,9 +223,82 @@ class OfflinePlayerActivity : ComponentActivity() {
         resumePositionMs = active.currentPosition
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
+    private fun updateNotice(store: Notices, noMedia: Boolean) {
+        val now = SystemClock.elapsedRealtime()
+        val entries = try {
+            store.all().filter { it.active(System.currentTimeMillis()) }
+        } catch (_: org.json.JSONException) {
+            emptyList()
+        } catch (_: IllegalArgumentException) {
+            emptyList()
+        }
+        val ordered = entries.sortedBy { Notice.categories.indexOf(it.category) }
+        val exclusive = ordered.filter { it.mode == "exclusive" }
+        val pool = exclusive.ifEmpty {
+            ordered.filter { it.mode == "interleave" && (noMedia || it.id == activeNotice?.id ||
+                completedItems - (lastNoticeAt[it.id] ?: 0L) >= it.every) }
+        }
+        val current = activeNotice
+        val currentIndex = pool.indexOfFirst { it.id == current?.id }
+        if (currentIndex >= 0 && now < noticeUntil) {
+            if (pool[currentIndex] != current) showNotice(pool[currentIndex])
+            return
+        }
+        val choices = if (!noMedia && exclusive.isEmpty() && currentIndex >= 0) {
+            pool.filterNot { it.id == current?.id }
+        } else pool
+        val next = choices.getOrNull(if (choices === pool && currentIndex >= 0) (currentIndex + 1) % pool.size else 0)
+        if (next != null) {
+            lastNoticeAt[next.id] = completedItems
+            noticeUntil = now + next.seconds * 1000L
+            if (next != current) showNotice(next)
+        } else if (current != null) {
+            activeNotice = null
+            hideClock()
+            if (desired != applied || player == null) applyProgram()
+            else if (resumed) player?.play()
+        }
+    }
+
+    private fun showNotice(notice: Notice) {
+        activeNotice = notice
+        player?.pause()
+        val screen = localScreen()
+        fun safe(value: String) = TextUtils.htmlEncode(value)
+        val label = when (notice.category) {
+            "urgent" -> "Mimoriadny"
+            "operation" -> "Prevádzkový"
+            else -> "Informačný"
+        }
+        val bilingual = notice.titleEn.isNotEmpty()
+        val kindIcon = if (notice.category == "info") "<circle cx='12' cy='12' r='10'/>"
+            else "<path d='M12 2 1 21h22Z'/>"
+        val html = """
+            <!doctype html><html lang="sk"><meta charset="utf-8">
+            <meta name="viewport" content="width=device-width,initial-scale=1">
+            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src file:; font-src file:; style-src file: 'unsafe-inline'; script-src file:">
+            <link rel="stylesheet" href="notice.css"><script src="fit.js" defer></script>
+            <body class="notice-screen notice-screen--${notice.category}">
+            <main class="notice-board"><header><img src="../admin/parksnow-logo-dark.svg" alt="ParkSnow Donovaly">
+            <span class="notice-kind"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5m0 3v.01"/>$kindIcon</svg>$label</span></header>
+            <div class="notice-languages ${if (bilingual) "notice-languages--bilingual" else ""}">
+            <section class="notice-copy"><div class="notice-titles"><h1 lang="sk">${safe(notice.title)}</h1>
+            ${if (bilingual) "<h2 lang='en'>${safe(notice.titleEn)}</h2>" else ""}</div>
+            <div class="notice-information">${if (notice.text.isEmpty()) "" else "<p lang='sk'>${safe(notice.text)}</p>"}
+            ${if (notice.textEn.isEmpty()) "" else "<p lang='en'>${safe(notice.textEn)}</p>"}</div></section></div>
+            <footer>PARK SNOW Donovaly</footer></main></body></html>
+        """.trimIndent()
+        screen.loadDataWithBaseURL("file:///android_asset/notices/", html, "text/html", "UTF-8", null)
+    }
+
     private fun showClock() {
         if (clockView != null) return
+        localScreen().loadUrl("file:///android_asset/clock/index.html")
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun localScreen(): WebView {
+        clockView?.let { return it }
         emptyView.visibility = View.GONE
         playerView.visibility = View.GONE
         val root = findViewById<FrameLayout>(R.id.offline_root)
@@ -216,10 +308,10 @@ class OfflinePlayerActivity : ComponentActivity() {
             settings.allowContentAccess = false
             settings.blockNetworkLoads = true
             setBackgroundColor(0xff071b2b.toInt())
-            loadUrl("file:///android_asset/clock/index.html")
         }
         root.addView(view, FrameLayout.LayoutParams(-1, -1))
         clockView = view
+        return view
     }
 
     private fun hideClock() {

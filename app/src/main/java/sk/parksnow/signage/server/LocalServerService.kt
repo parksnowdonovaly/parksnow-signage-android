@@ -31,6 +31,7 @@ import sk.parksnow.signage.R
 import sk.parksnow.signage.auth.Accounts
 import sk.parksnow.signage.auth.randomCredential
 import sk.parksnow.signage.content.ContentRepository
+import sk.parksnow.signage.content.Notices
 import sk.parksnow.signage.display.DisplayActions
 import sk.parksnow.signage.display.DisplayGate
 import sk.parksnow.signage.media.LocalMediaStore
@@ -103,6 +104,7 @@ class LocalServerService : Service() {
             "/assets/parksnow-logo.svg" to readAdminAsset("parksnow-logo.svg", "image/svg+xml"),
             "/assets/parksnow-logo-dark.svg" to readAdminAsset("parksnow-logo-dark.svg", "image/svg+xml"),
             "/assets/admin.css" to readAdminAsset("admin.css", "text/css"),
+            "/assets/announcements.js" to readAdminAsset("announcements.js", "text/javascript"),
             "/assets/admin.js" to readAdminAsset("admin.js", "text/javascript"),
             "/assets/content.js" to readAdminAsset("content.js", "text/javascript"),
             "/assets/accounts.js" to readAdminAsset("accounts.js", "text/javascript"),
@@ -113,7 +115,7 @@ class LocalServerService : Service() {
         }
         val auth = AuthApi(accounts, setupCode, ::clearSetupCode)
         val content = ContentApi(ContentRepository(this), LocalMediaStore(this))
-        val listener = LocalApiServer(port, auth::authenticate, adminAssets, content, auth, DisplayApi(this)) {
+        val listener = LocalApiServer(port, auth::authenticate, adminAssets, content, auth, DisplayApi(this), NoticeApi(Notices(this))) {
             JSONObject()
                 .put("service", "parksnow-signage")
                 .put("version", appVersion)

@@ -4,9 +4,11 @@ import { accountText, mountAccounts } from '/assets/accounts.js';
 
 import { displayText, mountDisplay } from '/assets/display.js';
 
+import { mountAnnouncements } from "/assets/announcements.js";
+
 const messages = {
   sk: {
-    navPlayback: 'Plán prehrávania', navDisplays: 'Televízory', navSettings: 'Nastavenia', navSystem: 'O systéme', navAccount: 'Môj účet', navContent: 'Obsah', navManagement: 'Správa', signInTitle: 'Vitajte späť', overview: 'Prehľad', connection: 'Pripojenie', language: 'Jazyk', appearance: 'Vzhľad',
+    navAnnouncements: 'Oznamy', navPlayback: 'Plán prehrávania', navDisplays: 'Televízory', navSettings: 'Nastavenia', navSystem: 'O systéme', navAccount: 'Môj účet', navContent: 'Obsah', navManagement: 'Správa', signInTitle: 'Vitajte späť', overview: 'Prehľad', connection: 'Pripojenie', language: 'Jazyk', appearance: 'Vzhľad',
     system: 'Systém', light: 'Svetlý', dark: 'Tmavý', device: 'Lokálne zariadenie',
     summary: 'Aktuálny stav lokálneho servera ParkSnow.', refresh: 'Obnoviť',
     version: 'Verzia aplikácie', port: 'Port HTTPS', uptime: 'Doba behu servera',
@@ -16,7 +18,7 @@ const messages = {
     checked: 'Overené o',
   },
   en: {
-    navPlayback: 'Playback plan', navDisplays: 'Displays', navSettings: 'Settings', navSystem: 'System info', navAccount: 'My account', navContent: 'Content', navManagement: 'Management', signInTitle: 'Welcome back', overview: 'Overview', connection: 'Connection', language: 'Language', appearance: 'Appearance',
+    navAnnouncements: 'Announcements', navPlayback: 'Playback plan', navDisplays: 'Displays', navSettings: 'Settings', navSystem: 'System info', navAccount: 'My account', navContent: 'Content', navManagement: 'Management', signInTitle: 'Welcome back', overview: 'Overview', connection: 'Connection', language: 'Language', appearance: 'Appearance',
     system: 'System', light: 'Light', dark: 'Dark', device: 'Local device',
     summary: 'Current status of the local ParkSnow server.', refresh: 'Refresh',
     version: 'App version', port: 'HTTPS port', uptime: 'Server uptime',
@@ -78,6 +80,8 @@ function publicRequest(path, method = 'GET', data) {
 }
 
 const display = mountDisplay(element('display-view'), { request, language: () => language });
+
+const announcements = mountAnnouncements(element('announcements-view'), request, () => language);
 
 async function request(path, method = 'GET', data, binary = false, authenticated = true) {
   const credential = token;
@@ -228,10 +232,13 @@ function updateNavigation() {
   const users = canOpen && view === 'users';
   const displayOpen = canOpen && view === 'display';
   const settings = view === 'settings';
+  const notices = view === 'announcements';
+  element('announcements-view').hidden = !notices;
+  announcements.show(notices, Boolean(user));
   element('settings-view').hidden = !settings;
-  const section = expanded || users || displayOpen || settings || view === 'connection' ? '#' + view : '#overview';
-  element('overview').hidden = expanded || users || displayOpen || settings || view === 'connection';
-  element('connection').hidden = expanded || users || displayOpen || settings || (Boolean(user) && view !== 'connection');
+  const section = expanded || users || displayOpen || settings || notices || view === 'connection' ? '#' + view : '#overview';
+  element('overview').hidden = expanded || users || displayOpen || settings || notices || view === 'connection';
+  element('connection').hidden = expanded || users || displayOpen || settings || notices || (Boolean(user) && view !== 'connection');
   element('quick-links').hidden = !user;
   element('content-view').hidden = !expanded;
   element('users-view').hidden = !users;
