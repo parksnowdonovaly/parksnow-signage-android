@@ -1,0 +1,8 @@
+<resources>
+    <string name="display_arm">Allow one QEX return</string>
+    <string name="display_disarm">Cancel QEX authorization</string>
+    <string name="display_arm_explanation">Continue only if this display already uses QEX for the Custom source. A signed-in admin can request one return to Custom within two minutes.</string>
+    <string name="display_confirm">Allow once</string>
+    <string name="display_open_title">Open ParkSnow playback</string>
+    <string name="display_open_text">Select this notification to open the ParkSnow player.</string>
+</resources>

@@ -21,7 +21,7 @@ Debug APK sa vytvorí v `app/build/outputs/apk/debug/app-debug.apk`. Minimálne 
 4. **Webová administrácia** — responzívny prehľad lokálneho stavu s prihlásením, slovenčinou, angličtinou a voľbou vzhľadu. [Použitie](docs/local-api.md)
 5. **Médiá, playlisty a harmonogramy** — webový import, knižnica, zmena poradia a plánovanie obsahu. [Použitie a API](docs/media-program.md)
 6. **Prístupy** — lokálne HTTPS, jednorazové nastavenie, účty Admin a Editor, relácie a obmedzenie pokusov. [Nastavenie a API](docs/local-api.md)
-7. **Philips** — príkazy podľa dokumentácie pre konkrétny model a overenie na obrazovke.
+7. **Philips SICP** — čítanie stavu a jednorazový návrat na existujúci Custom. [Ovládanie obrazovky a skúšky](docs/philips-sicp.md)
 8. **Striedanie** — až po overení oboch smerov a spoľahlivého zisťovania stavu.
 9. **Aktualizácie** — podpísané APK, kontrola integrity, záloha a systémové potvrdenie.
 10. **Diagnostika a záťažové testy** — export, rotácia logov a skúška dlhodobej prevádzky.

@@ -2,6 +2,8 @@ import { contentText, mountContent } from '/assets/content.js';
 
 import { accountText, mountAccounts } from '/assets/accounts.js';
 
+import { displayText, mountDisplay } from '/assets/display.js';
+
 const messages = {
   sk: {
     overview: 'Prehľad', connection: 'Pripojenie', language: 'Jazyk', appearance: 'Vzhľad',
@@ -43,7 +45,7 @@ let state = 'idle';
 let errorKey;
 let snapshot;
 let checkedAt;
-const t = key => messages[language][key] ?? contentText(language, key) ?? accountText(language, key);
+const t = key => messages[language][key] ?? contentText(language, key) ?? accountText(language, key) ?? displayText(language, key);
 const contentTabs = new Set(['media', 'playlists', 'schedule']);
 const content = mountContent(element('content-view'), { request, uploadRequest, language: () => language });
 
@@ -75,6 +77,8 @@ function publicRequest(path, method = 'GET', data) {
   return request(path, method, data, false, false);
 }
 
+const display = mountDisplay(element('display-view'), { request, language: () => language });
+
 async function request(path, method = 'GET', data, binary = false, authenticated = true) {
   const credential = token;
   const response = await fetch('/api/v1' + path, {
@@ -86,7 +90,7 @@ async function request(path, method = 'GET', data, binary = false, authenticated
     body: data === undefined ? undefined : JSON.stringify(data),
     cache: 'no-store',
     credentials: 'omit',
-    signal: AbortSignal.timeout(10000),
+    signal: AbortSignal.timeout(path.startsWith('/display') ? 16000 : 10000),
   });
   if (authenticated && response.status === 401) {
     if (token === credential) clearConnection('rejected');
@@ -212,17 +216,20 @@ function applyTheme(theme) {
 function updateNavigation() {
   const view = location.hash.slice(1);
   const admin = user?.role === 'ADMIN';
-  const canOpen = !['schedule', 'users'].includes(view) || admin;
+  const canOpen = !['schedule', 'users', 'display'].includes(view) || admin;
   const expanded = canOpen && contentTabs.has(view);
   const users = canOpen && view === 'users';
-  const section = expanded || users || view === 'connection' ? location.hash : '#overview';
-  element('overview').hidden = expanded || users || view === 'connection';
-  element('connection').hidden = expanded || users;
+  const displayOpen = canOpen && view === 'display';
+  const section = expanded || users || displayOpen || view === 'connection' ? location.hash : '#overview';
+  element('overview').hidden = expanded || users || displayOpen || view === 'connection';
+  element('connection').hidden = expanded || users || displayOpen;
   element('content-view').hidden = !expanded;
   element('users-view').hidden = !users;
   for (const link of document.querySelectorAll('[data-admin]')) link.hidden = !admin;
   content.show(expanded ? view : '', Boolean(user), admin);
   accounts.show(users ? view : '', user);
+  element('display-view').hidden = !displayOpen;
+  display.show(displayOpen, admin);
   for (const link of document.querySelectorAll('.nav-link')) {
     if (link.hash === section) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');

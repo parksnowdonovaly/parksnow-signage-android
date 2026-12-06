@@ -1,0 +1,207 @@
+const labels = {
+  sk: {
+    display: 'Obrazovka', settings: 'Pripojenie SICP', address: 'Adresa tohto zariadenia',
+    monitor: 'ID monitora', save: 'Uložiť', read: 'Načítať stav', update: 'Obnoviť povolenie',
+    model: 'Model', source: 'Zdroj', power: 'Napájanie', on: 'Zapnuté', off: 'Vypnuté',
+    qex: 'Vrátiť sa na QEX', parksnow: 'Vyžiadať prehrávanie ParkSnow',
+    help: 'Na obrazovke povoľte jeden návrat na QEX a potom obnovte povolenie tu.',
+    armed: 'Jeden návrat je povolený.', unavailable: 'Spojenie s obrazovkou sa nepodarilo.',
+    saved: 'Nastavenia uložené.', loading: 'Načítavam…',
+    confirm: 'Odovzdať obrazovku existujúcemu zdroju Custom?',
+    custom_confirmed: 'Obrazovka potvrdila zdroj Custom. Overte, či na obrazovke beží QEX.',
+    notification_posted: 'Žiadosť bola odoslaná. Otvorte notifikáciu na zariadení alebo spustite ParkSnow z ponuky aplikácií.',
+    notifications_unavailable: 'Notifikácie ParkSnow sú vypnuté. Otvorte prehrávač priamo na zariadení.',
+    display_not_armed: 'Povolenie vypršalo alebo bolo použité. Povoľte návrat na obrazovke.',
+    wrong_display: 'Odpovedal iný model než Philips 55BDL4650D.',
+    display_off: 'Obrazovka je vypnutá. Zdroj sa nezmenil.',
+    source_unconfirmed: 'Obrazovka nepotvrdila zdroj Custom. Overte stav na obrazovke.',
+    command_unavailable: 'Firmvér tento príkaz neprijal. Použite ovládač.',
+    display_rejected: 'Obrazovka príkaz odmietla. Použite ovládač.',
+    display_timeout: 'Vypršal čas čakania na odpoveď. Overte stav obrazovky.',
+    invalid_report: 'Odpoveď SICP nemožno bezpečne overiť.',
+    invalid_display_config: 'Vyberte adresu tohto zariadenia a ID monitora od 1 do 255.',
+    display_address_changed: 'Uložená adresa už nie je dostupná na tomto zariadení.',
+    display_busy: 'Prebieha iná požiadavka na obrazovku.',
+  },
+  en: {
+    display: 'Display', settings: 'SICP connection', address: 'This device address',
+    monitor: 'Monitor ID', save: 'Save', read: 'Read display status', update: 'Refresh approval',
+    model: 'Model', source: 'Source', power: 'Power', on: 'On', off: 'Off',
+    qex: 'Return to QEX', parksnow: 'Request ParkSnow playback',
+    help: 'Allow one return to QEX on the display, then refresh approval here.',
+    armed: 'One return is approved.', unavailable: 'Could not connect to the display.',
+    saved: 'Settings saved.', loading: 'Loading…',
+    confirm: 'Hand the screen back to its existing Custom source?',
+    custom_confirmed: 'The display confirmed the Custom source. Check whether QEX is on screen.',
+    notification_posted: 'Request sent. Open the notification on the device or launch ParkSnow from the apps list.',
+    notifications_unavailable: 'ParkSnow notifications are disabled. Open the player directly on the device.',
+    display_not_armed: 'Approval expired or was used. Allow a return on the display.',
+    wrong_display: 'The responding model is not a Philips 55BDL4650D.',
+    display_off: 'The display is off. Its source was unchanged.',
+    source_unconfirmed: 'The display did not confirm Custom. Check the screen.',
+    command_unavailable: 'The firmware did not accept the command. Use the remote control.',
+    display_rejected: 'The display rejected the command. Use the remote control.',
+    display_timeout: 'The display did not reply in time. Check the screen.',
+    invalid_report: 'The SICP response could not be verified.',
+    invalid_display_config: 'Select this device address and a monitor ID from 1 to 255.',
+    display_address_changed: 'The saved address is no longer available on this device.',
+    display_busy: 'Another display request is in progress.',
+  },
+};
+
+export const displayText = (language, key) => labels[language][key];
+
+function node(tag, text, className) {
+  const part = document.createElement(tag);
+  if (text) part.textContent = text;
+  if (className) part.className = className;
+  return part;
+}
+
+export function mountDisplay(root, { request, language }) {
+  let visible = false;
+  let previousLanguage;
+  let config;
+  let reading;
+  let message;
+  let busy = false;
+  let nonce = 0;
+  const t = key => displayText(language(), key) || displayText(language(), 'unavailable');
+
+  const button = (text, action, disabled = false) => {
+    const control = node('button', t(text), 'secondary');
+    control.type = 'button';
+    control.disabled = disabled || busy;
+    control.addEventListener('click', action);
+    return control;
+  };
+
+  async function perform(action) {
+    if (busy) return;
+    const generation = nonce;
+    busy = true;
+    message = undefined;
+    render();
+    try {
+      const result = await action();
+      if (generation === nonce && result) message = { text: result, error: false };
+    } catch (error) {
+      if (generation === nonce) {
+        if (error.message === 'display_not_armed' && config) config.qexArmed = false;
+        message = { text: error.message, error: true };
+      }
+    } finally {
+      if (generation === nonce) {
+        busy = false;
+        render();
+      }
+    }
+  }
+
+  async function load() {
+    const generation = nonce;
+    const value = await request('/display');
+    if (generation === nonce) config = value;
+  }
+
+  function render() {
+    if (!visible) return;
+    const status = node('p', message ? t(message.text) : busy ? t('loading') : '',
+      `content-message${message?.error ? ' error' : ''}`);
+    status.setAttribute('role', 'status');
+    root.replaceChildren(node('h1', t('display')), status);
+    if (!config) {
+      root.append(button('update', () => perform(load)));
+      return;
+    }
+
+    const settings = node('section', '', 'panel content-stack');
+    settings.append(node('h2', t('settings')));
+    const fields = node('div', '', 'fields');
+    const addressLabel = node('label', t('address'), 'field');
+    const address = node('select');
+    for (const host of config.targets) {
+      const option = node('option', host);
+      option.value = host;
+      address.append(option);
+    }
+    address.value = config.host;
+    address.disabled = busy;
+    addressLabel.append(address);
+    const monitorLabel = node('label', t('monitor'), 'field');
+    const monitor = node('input');
+    monitor.type = 'number';
+    monitor.min = 1;
+    monitor.max = 255;
+    monitor.value = config.monitorId;
+    monitor.disabled = busy;
+    monitorLabel.append(monitor);
+    fields.append(addressLabel, monitorLabel, button('save', async () => {
+      const data = { host: address.value, monitorId: monitor.valueAsNumber };
+      await perform(async () => {
+        const generation = nonce;
+        const saved = await request('/display', 'PUT', data);
+        if (generation === nonce) {
+          config = saved;
+          reading = undefined;
+        }
+        return 'saved';
+      });
+    }));
+    settings.append(fields);
+
+    const actions = node('section', '', 'panel content-stack');
+    actions.append(node('p', t(config.qexArmed ? 'armed' : 'help')));
+    const controls = node('div', '', 'actions');
+    controls.append(
+      button('read', () => perform(async () => {
+        const generation = nonce;
+        const result = await request('/display/status');
+        if (generation === nonce) {
+          reading = result;
+          config.qexArmed = result.qexArmed;
+        }
+      })),
+      button('update', () => perform(load)),
+      button('qex', () => {
+        if (!window.confirm(t('confirm'))) return;
+        config.qexArmed = false;
+        perform(async () => {
+          const generation = nonce;
+          const result = await request('/display/qex', 'POST');
+          if (generation === nonce) reading = result;
+          return result.result;
+        });
+      }, !config.qexArmed),
+      button('parksnow', () => perform(async () => (await request('/display/parksnow', 'POST')).result)),
+    );
+    actions.append(controls);
+    if (reading) {
+      const metrics = node('dl', '', 'metrics');
+      const source = reading.source === 0x18 ? 'Custom' : `0x${reading.source.toString(16).padStart(2, '0')}`;
+      for (const [label, value] of [['model', reading.model], ['power', t(reading.powered ? 'on' : 'off')], ['source', source]]) {
+        const tile = node('div');
+        tile.append(node('dt', t(label)), node('dd', value));
+        metrics.append(tile);
+      }
+      actions.append(metrics);
+    }
+    root.append(settings, actions);
+  }
+
+  return {
+    show(open, signedIn) {
+      const entering = open && !visible;
+      const languageChanged = previousLanguage !== language();
+      visible = open;
+      previousLanguage = language();
+      if (!signedIn) {
+        ++nonce;
+        config = reading = message = undefined;
+        busy = false;
+        root.replaceChildren();
+      } else if (entering) perform(load);
+      else if (open && languageChanged) render();
+    },
+  };
+}

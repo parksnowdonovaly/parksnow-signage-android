@@ -1,0 +1,8 @@
+<resources>
+    <string name="display_arm">Povoliť jeden návrat na QEX</string>
+    <string name="display_disarm">Zrušiť povolenie návratu na QEX</string>
+    <string name="display_arm_explanation">Pokračujte iba vtedy, ak je QEX na tejto obrazovke už priradený k zdroju Custom. Prihlásený administrátor môže do dvoch minút vyžiadať jeden návrat na Custom.</string>
+    <string name="display_confirm">Povoliť raz</string>
+    <string name="display_open_title">Otvoriť prehrávač ParkSnow</string>
+    <string name="display_open_text">Výberom notifikácie otvoríte prehrávač ParkSnow.</string>
+</resources>

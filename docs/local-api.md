@@ -15,7 +15,7 @@ Heslá sú uložené v súkromnom úložisku mimo automatických záloh ako PBKD
 
 | Rola | Práva |
 | --- | --- |
-| Admin | Stav, médiá, playlisty, harmonogram a správa účtov |
+| Admin | Stav, médiá, playlisty, harmonogram, správa účtov a ovládanie obrazovky |
 | Editor | Stav, médiá, playlisty a výber záložného playlistu. Pravidlá harmonogramu môže čítať ako súčasť programu, ich uloženie so zmenami je zakázané. |
 
 ## REST API
@@ -33,5 +33,7 @@ Všetky dátové trasy vyžadujú reláciu. Po úspešnom prihlásení posielajt
 | `DELETE /api/v1/users` | JSON s poľom `username`. Ukončí aj relácie účtu. Admin |
 | `GET /api/v1/health` | Stav služby |
 | `GET /api/v1/status` | Identifikátor služby, verzia APK, port a počet sekúnd od spustenia služby |
+
+Ovládanie displeja opisuje [Philips SICP a ručné prepínanie](philips-sicp.md).
 
 Správu médií, playlistov a harmonogramov opisuje [dokumentácia obsahu](media-program.md).

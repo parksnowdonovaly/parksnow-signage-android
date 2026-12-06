@@ -9,6 +9,7 @@ internal class LocalApiServer(
     private val adminAssets: Map<String, AdminAsset> = emptyMap(),
     private val contentApi: ContentApi? = null,
     private val auth: AuthApi? = null,
+    private val display: DisplayApi? = null,
     private val status: () -> String,
 ) : NanoHTTPD(port) {
     init {
@@ -37,6 +38,7 @@ internal class LocalApiServer(
                 .apply { addHeader("WWW-Authenticate", "Bearer") }
         }
         auth?.protectedEndpoint(session, account)?.let { return it }
+        display?.serve(session, account)?.let { return it }
         contentApi?.serve(session, account.role)?.let { return it }
         if (session.uri !in routes) {
             return json(Response.Status.NOT_FOUND, """{"error":"not_found"}""")

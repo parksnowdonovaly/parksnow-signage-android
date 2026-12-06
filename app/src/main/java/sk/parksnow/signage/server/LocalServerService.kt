@@ -31,6 +31,8 @@ import sk.parksnow.signage.R
 import sk.parksnow.signage.auth.Accounts
 import sk.parksnow.signage.auth.randomCredential
 import sk.parksnow.signage.content.ContentRepository
+import sk.parksnow.signage.display.DisplayActions
+import sk.parksnow.signage.display.DisplayGate
 import sk.parksnow.signage.media.LocalMediaStore
 
 internal sealed interface LocalServerState {
@@ -101,10 +103,11 @@ class LocalServerService : Service() {
             "/assets/admin.js" to readAdminAsset("admin.js", "text/javascript"),
             "/assets/content.js" to readAdminAsset("content.js", "text/javascript"),
             "/assets/accounts.js" to readAdminAsset("accounts.js", "text/javascript"),
+            "/assets/display.js" to readAdminAsset("display.js", "text/javascript"),
         )
         val auth = AuthApi(accounts, setupCode, ::clearSetupCode)
         val content = ContentApi(ContentRepository(this), LocalMediaStore(this))
-        val listener = LocalApiServer(port, auth::authenticate, adminAssets, content, auth) {
+        val listener = LocalApiServer(port, auth::authenticate, adminAssets, content, auth, DisplayApi(this)) {
             JSONObject()
                 .put("service", "parksnow-signage")
                 .put("version", appVersion)
@@ -139,6 +142,8 @@ class LocalServerService : Service() {
     }
 
     override fun onDestroy() {
+        DisplayGate.disarm()
+        DisplayActions.cancelParkSnowRequest(this)
         scope.cancel()
         server?.stop()
         server = null

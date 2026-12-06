@@ -18,6 +18,8 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import sk.parksnow.signage.display.DisplayActions
+import sk.parksnow.signage.display.DisplayControls
 import sk.parksnow.signage.media.LocalMediaControls
 import sk.parksnow.signage.server.LocalServerControls
 import sk.parksnow.signage.ui.theme.ParkSnowSignageTheme
@@ -42,6 +44,7 @@ class MainActivity : ComponentActivity() {
                         SwitchTestControls()
                         LocalMediaControls(lifecycle)
                         LocalServerControls()
+                        DisplayControls()
                     }
                 }
             }
@@ -60,6 +63,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        DisplayActions.onFocus(this, hasFocus)
         Log.i(SWITCH_LOG_TAG, "window focus=$hasFocus")
     }
 }

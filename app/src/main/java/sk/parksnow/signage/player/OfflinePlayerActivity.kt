@@ -31,6 +31,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import sk.parksnow.signage.R
 import sk.parksnow.signage.content.ContentRepository
+import sk.parksnow.signage.display.DisplayActions
 import sk.parksnow.signage.content.PlaybackEntry
 
 @OptIn(UnstableApi::class)
@@ -86,6 +87,11 @@ class OfflinePlayerActivity : ComponentActivity() {
         val insets = WindowCompat.getInsetsController(window, window.decorView)
         insets.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         insets.hide(WindowInsetsCompat.Type.systemBars())
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        DisplayActions.onFocus(this, hasFocus)
     }
 
     override fun onPause() {
