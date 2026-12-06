@@ -89,7 +89,7 @@ internal class LocalApiServer(
 
     private companion object {
         const val ADMIN_POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; " +
-            "connect-src 'self'; img-src 'self' blob:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+            "connect-src 'self'; img-src 'self' blob:; font-src 'self'; base-uri 'none'; frame-src 'self'; form-action 'none'; frame-ancestors 'none'"
         const val MAX_CONNECTIONS = 16
         val routes = setOf("/api/v1/health", "/api/v1/status")
     }

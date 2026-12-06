@@ -104,6 +104,7 @@ class LocalServerService : Service() {
             "/assets/parksnow-logo.svg" to readAdminAsset("parksnow-logo.svg", "image/svg+xml"),
             "/assets/parksnow-logo-dark.svg" to readAdminAsset("parksnow-logo-dark.svg", "image/svg+xml"),
             "/assets/admin.css" to readAdminAsset("admin.css", "text/css"),
+            "/notices/notice.css" to AdminAsset("text/css", assets.open("notices/notice.css").use { it.readBytes() }),
             "/assets/announcements.js" to readAdminAsset("announcements.js", "text/javascript"),
             "/assets/admin.js" to readAdminAsset("admin.js", "text/javascript"),
             "/assets/content.js" to readAdminAsset("content.js", "text/javascript"),
@@ -113,6 +114,8 @@ class LocalServerService : Service() {
         if (assets.list("admin")?.contains("Neulis-Bold.woff2") == true) {
             adminAssets["/assets/Neulis-Bold.woff2"] = readAdminAsset("Neulis-Bold.woff2", "font/woff2")
         }
+        adminAssets["/assets/space-grotesk.ttf"]?.let { adminAssets["/admin/space-grotesk.ttf"] = it }
+        adminAssets["/assets/Neulis-Bold.woff2"]?.let { adminAssets["/admin/Neulis-Bold.woff2"] = it }
         val auth = AuthApi(accounts, setupCode, ::clearSetupCode)
         val content = ContentApi(ContentRepository(this), LocalMediaStore(this))
         val listener = LocalApiServer(port, auth::authenticate, adminAssets, content, auth, DisplayApi(this), NoticeApi(Notices(this))) {
