@@ -3,7 +3,7 @@ const copy = {
     users: 'Účty', account: 'Používateľské meno', password: 'Heslo', code: 'Kód z obrazovky ParkSnow',
     login: 'Prihlásiť sa', setup: 'Vytvoriť prvého administrátora', logout: 'Odhlásiť sa',
     setupHelp: 'Pred zadaním kódu porovnajte odtlačok certifikátu s odtlačkom na obrazovke ParkSnow.',
-    ready: 'Použite svoj účet ParkSnow.', loading: 'Overujem nastavenie účtov…', retry: 'Skúsiť znova',
+    ready: 'Prihláste sa a spravujte prehrávanie na obrazovke.', loading: 'Overujem nastavenie účtov…', retry: 'Skúsiť znova',
     addUser: 'Pridať účet', remove: 'Odstrániť účet', role: 'Rola',
     rules: 'Meno má 3 až 32 znakov. Heslo musí mať aspoň 12 znakov.',
     confirmDelete: 'Odstrániť tento účet a ukončiť jeho relácie?', saved: 'Účty aktualizované.',
@@ -22,7 +22,7 @@ const copy = {
     users: 'Accounts', account: 'Username', password: 'Password', code: 'Setup code from the ParkSnow screen',
     login: 'Sign in', setup: 'Create the first administrator', logout: 'Sign out',
     setupHelp: 'Before entering the code, compare the certificate fingerprint with the one on the ParkSnow screen.',
-    ready: 'Use your ParkSnow account.', loading: 'Checking account setup…', retry: 'Try again',
+    ready: 'Sign in to manage playback on your display.', loading: 'Checking account setup…', retry: 'Try again',
     addUser: 'Add account', remove: 'Delete account', role: 'Role',
     rules: 'Usernames have 3 to 32 characters. Passwords must have at least 12 characters.',
     confirmDelete: 'Delete this account and end its sessions?', saved: 'Accounts updated.',
@@ -140,6 +140,9 @@ export function mountAccounts(root, panel, { request, publicRequest, language, o
       }
     });
     root.replaceChildren(element('p', t(setup ? 'setupHelp' : 'ready')), form, status);
+    if (matchMedia('(pointer: fine)').matches && document.activeElement === document.body) {
+      form.elements.username.focus();
+    }
   }
 
   async function loadUsers() {

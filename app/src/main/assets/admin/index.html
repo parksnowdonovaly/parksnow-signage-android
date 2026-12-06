@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="/assets/admin.css">
   <script type="module" src="/assets/admin.js"></script>
 </head>
-<body>
+<body class="signed-out">
   <div class="shell">
     <aside class="sidebar">
       <a class="brand" href="/" aria-label="ParkSnow Signage">
@@ -60,7 +60,11 @@
         <section id="display-view" class="content-stack" hidden></section>
         <section id="users-view" class="content-stack" hidden></section>
         <section class="panel" id="connection" aria-labelledby="connection-title">
-          <h2 id="connection-title">Prihlásenie</h2>
+          <div class="login-brand">
+            <img src="/assets/parksnow-logo-dark.svg" alt="">
+            <strong>ParkSnow Signage</strong>
+          </div>
+          <h2 id="connection-title">Vitajte späť</h2>
           <div id="account-connection"></div>
           <p class="error" id="error" role="alert" hidden></p>
         </section>

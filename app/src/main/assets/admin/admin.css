@@ -346,3 +346,25 @@ button.media-toggle[aria-checked="true"] { justify-content:flex-end; background:
   .media-format { display:none; }
   .media-actions { grid-column:auto; }
 }
+
+.login-brand { display:none; }
+body.signed-out { color-scheme:dark; color:#edf7ff; background:#081d2b; }
+.signed-out .shell { display:block; }
+.signed-out .sidebar,.signed-out .topbar { display:none; }
+.signed-out .content { min-height:100vh; min-height:100dvh; display:grid; place-items:center; padding:24px 16px; }
+.signed-out #connection {
+  --surface:#0d2434; --text:#edf7ff; --muted:#aec3d1; --line:#2b4556;
+  --accent:#08bce9; --accent-text:#041c2a;
+  margin:0; width:min(100%,384px); padding:clamp(24px,6vw,40px); border-radius:5px;
+  border-top:4px solid var(--accent); background:var(--surface); box-shadow:none; text-align:center;
+}
+.signed-out .login-brand { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px;
+  margin-bottom:clamp(32px,7vh,54px); font-family:"Neulis Cursive","Space Grotesk",sans-serif; }
+.login-brand img { width:104px; height:auto; }
+.signed-out #connection-title { font-size:clamp(1.65rem,6vw,2rem); margin-bottom:12px; }
+.signed-out #account-connection form { margin-top:18px; gap:12px; text-align:left; }
+.signed-out #account-connection .field { border:1px solid #aec3d1; border-radius:8px; padding:5px 12px; margin:0; gap:0; }
+.signed-out #account-connection .field:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px #08bce933; }
+.signed-out #account-connection input { width:100%; min-height:26px; border:0; padding:0; outline:0; background:transparent; }
+.signed-out #account-connection button { margin-top:8px; }
+.signed-out #account-connection .error, .signed-out #error { color:#ffb5be; }
