@@ -1,15 +1,15 @@
 import { contentText, mountContent } from '/assets/content.js';
 
+import { accountText, mountAccounts } from '/assets/accounts.js';
+
 const messages = {
   sk: {
     overview: 'Prehľad', connection: 'Pripojenie', language: 'Jazyk', appearance: 'Vzhľad',
     system: 'Systém', light: 'Svetlý', dark: 'Tmavý', device: 'Lokálne zariadenie',
     summary: 'Aktuálny stav lokálneho servera ParkSnow.', refresh: 'Obnoviť',
-    version: 'Verzia aplikácie', port: 'Port HTTP', uptime: 'Doba behu servera',
-    tokenHelp: 'V aplikácii ParkSnow vyberte Zobraziť token API a zadajte ho sem.',
-    token: 'Token API', connect: 'Pripojiť', disconnect: 'Odpojiť',
+    version: 'Verzia aplikácie', port: 'Port HTTPS', uptime: 'Doba behu servera',
     idle: 'Odpojené', loading: 'Pripája sa', online: 'Pripojené', error: 'Nedostupné',
-    rejected: 'Token je neplatný alebo sa server reštartoval. Zadajte aktuálny token.',
+    rejected: 'Relácia vypršala. Prihláste sa znova.',
     unavailable: 'Server neodpovedá. Skontrolujte spojenie a skúste znova.',
     checked: 'Overené o',
   },
@@ -17,11 +17,9 @@ const messages = {
     overview: 'Overview', connection: 'Connection', language: 'Language', appearance: 'Appearance',
     system: 'System', light: 'Light', dark: 'Dark', device: 'Local device',
     summary: 'Current status of the local ParkSnow server.', refresh: 'Refresh',
-    version: 'App version', port: 'HTTP port', uptime: 'Server uptime',
-    tokenHelp: 'Select Show API token in the ParkSnow app and enter the token here.',
-    token: 'API token', connect: 'Connect', disconnect: 'Disconnect',
+    version: 'App version', port: 'HTTPS port', uptime: 'Server uptime',
     idle: 'Disconnected', loading: 'Connecting', online: 'Connected', error: 'Unavailable',
-    rejected: 'The token is invalid or the server restarted. Enter the current token.',
+    rejected: 'Your session expired. Sign in again.',
     unavailable: 'The server is not responding. Check the connection and try again.',
     checked: 'Checked at',
   },
@@ -38,23 +36,51 @@ const preferences = {
 };
 let language = preferences.get('parksnow-language') === 'en' ? 'en' : 'sk';
 let token = '';
-let authenticated = false;
+let user;
 let currentRequest;
 let retry;
 let state = 'idle';
 let errorKey;
 let snapshot;
 let checkedAt;
-const t = key => messages[language][key] ?? contentText(language, key);
+const t = key => messages[language][key] ?? contentText(language, key) ?? accountText(language, key);
 const contentTabs = new Set(['media', 'playlists', 'schedule']);
 const content = mountContent(element('content-view'), { request, uploadRequest, language: () => language });
 
-async function request(path, method = 'GET', data, binary = false) {
+const accounts = mountAccounts(element('account-connection'), element('users-view'), {
+  request, publicRequest, language: () => language, onSession: signedIn, onLogout: signOut,
+});
+
+function signedIn(session) {
+  token = session.token;
+  user = session.user;
+  state = 'loading';
+  errorKey = undefined;
+  if (location.hash === '#connection') location.hash = 'overview';
+  refresh();
+}
+
+async function signOut() {
+  const credential = token;
+  try {
+    await request('/auth/logout', 'POST');
+  } catch {
+    // Clear the browser copy even when the server cannot be reached.
+  } finally {
+    if (token === credential) clearConnection();
+  }
+}
+
+function publicRequest(path, method = 'GET', data) {
+  return request(path, method, data, false, false);
+}
+
+async function request(path, method = 'GET', data, binary = false, authenticated = true) {
   const credential = token;
   const response = await fetch('/api/v1' + path, {
     method,
     headers: {
-      Authorization: `Bearer ${credential}`,
+      ...(authenticated ? { Authorization: `Bearer ${credential}` } : {}),
       ...(data === undefined ? {} : { 'Content-Type': 'application/json' }),
     },
     body: data === undefined ? undefined : JSON.stringify(data),
@@ -62,7 +88,7 @@ async function request(path, method = 'GET', data, binary = false) {
     credentials: 'omit',
     signal: AbortSignal.timeout(10000),
   });
-  if (response.status === 401) {
+  if (authenticated && response.status === 401) {
     if (token === credential) clearConnection('rejected');
     throw new Error('unauthorized');
   }
@@ -100,9 +126,6 @@ function render() {
   if (element('status').textContent !== t(state)) element('status').textContent = t(state);
   element('error').hidden = !errorKey;
   element('error').textContent = errorKey ? t(errorKey) : '';
-  element('connect').hidden = Boolean(token);
-  element('token-help').hidden = Boolean(token);
-  element('disconnect').hidden = !token;
   element('refresh').disabled = !token || Boolean(currentRequest);
   element('version').textContent = snapshot?.version || '—';
   element('port').textContent = snapshot?.port ?? '—';
@@ -124,14 +147,14 @@ function clearConnection(nextError) {
   currentRequest = undefined;
   clearTimeout(retry);
   token = '';
-  authenticated = false;
+  user = undefined;
   if (location.hash !== '#connection') location.hash = 'connection';
   snapshot = undefined;
   checkedAt = undefined;
   state = nextError ? 'error' : 'idle';
   errorKey = nextError;
   render();
-  element('token').focus();
+  element('account-connection').querySelector('input')?.focus();
 }
 
 async function refresh() {
@@ -161,7 +184,6 @@ async function refresh() {
       throw new Error('Invalid status response');
     }
     snapshot = data;
-    authenticated = true;
     checkedAt = new Date();
     state = 'online';
     errorKey = undefined;
@@ -189,31 +211,24 @@ function applyTheme(theme) {
 
 function updateNavigation() {
   const view = location.hash.slice(1);
-  const expanded = contentTabs.has(view);
-  const section = expanded || view === 'connection' ? location.hash : '#overview';
-  element('overview').hidden = expanded || view === 'connection';
-  element('connection').hidden = expanded;
+  const admin = user?.role === 'ADMIN';
+  const canOpen = !['schedule', 'users'].includes(view) || admin;
+  const expanded = canOpen && contentTabs.has(view);
+  const users = canOpen && view === 'users';
+  const section = expanded || users || view === 'connection' ? location.hash : '#overview';
+  element('overview').hidden = expanded || users || view === 'connection';
+  element('connection').hidden = expanded || users;
   element('content-view').hidden = !expanded;
-  content.show(expanded ? view : '', authenticated);
+  element('users-view').hidden = !users;
+  for (const link of document.querySelectorAll('[data-admin]')) link.hidden = !admin;
+  content.show(expanded ? view : '', Boolean(user), admin);
+  accounts.show(users ? view : '', user);
   for (const link of document.querySelectorAll('.nav-link')) {
     if (link.hash === section) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   }
 }
 
-element('connect').addEventListener('submit', event => {
-  event.preventDefault();
-  const field = element('token');
-  token = field.value.trim();
-  if (!token) return;
-  field.value = '';
-  state = 'loading';
-  errorKey = undefined;
-  element('disconnect').hidden = false;
-  element('disconnect').focus();
-  refresh();
-});
-element('disconnect').addEventListener('click', () => clearConnection());
 element('refresh').addEventListener('click', refresh);
 element('language').value = language;
 element('language').addEventListener('change', event => {
@@ -229,3 +244,5 @@ window.addEventListener('hashchange', updateNavigation);
 applyTheme(preferences.get('parksnow-theme'));
 updateNavigation();
 render();
+
+accounts.start();

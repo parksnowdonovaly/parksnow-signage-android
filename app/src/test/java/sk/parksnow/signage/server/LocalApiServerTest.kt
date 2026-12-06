@@ -6,11 +6,15 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import sk.parksnow.signage.auth.Account
+import sk.parksnow.signage.auth.Role
 
 class LocalApiServerTest {
     private val token = "test-token"
     private val status = """{"service":"parksnow-signage"}"""
-    private val server = LocalApiServer(0, token) { status }
+    private val server = LocalApiServer(0, authorize = { request ->
+        if (request.headers["authorization"] == "Bearer $token") Account("test", Role.ADMIN) else null
+    }) { status }
 
     @Before
     fun start() {

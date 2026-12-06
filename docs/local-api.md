@@ -1,34 +1,37 @@
-# Lokálny server a REST API
+# Lokálna správa a REST API
 
-Na obrazovke ParkSnow vyberte **Spustiť lokálny server**. Predvolený port je **8090**. Port možno zmeniť v rozsahu 1024 až 65535 pred spustením služby. ParkSnow si naposledy zvolený port zapamätá. Po spustení zobrazí aktuálne IPv4 adresy a port. Po zmene siete možno novú adresu zistiť v nastaveniach Androidu alebo opätovným spustením služby.
+Na obrazovke ParkSnow vyberte **Spustiť lokálny server**. Predvolený port je **8090**. Port možno zmeniť v rozsahu 1024 až 65535 pred spustením služby. ParkSnow si naposledy zvolený port zapamätá a zobrazí lokálne adresy. Použite adresu HTTPS, napríklad `https://192.168.4.54:8090/`.
 
-Na Androide 17 povoľte prístup k lokálnej sieti. Ak povolíte notifikácie, notifikácia umožní otvoriť ParkSnow alebo zastaviť server. Službu možno zastaviť aj tlačidlom v ParkSnow. Služba pokračuje pri prechode na plochu alebo do inej aplikácie. Po reštarte Androidu, vynútenom zastavení alebo ukončení procesu systémom ju spustite na obrazovke ParkSnow.
+Na Androide 17 povoľte prístup k lokálnej sieti. Ak povolíte notifikácie, notifikácia umožní otvoriť ParkSnow alebo zastaviť server. Službu možno zastaviť aj v ParkSnow. Pokračuje pri prechode na plochu alebo do inej aplikácie. Po reštarte Androidu, vynútenom zastavení alebo ukončení procesu systémom ju spustite na obrazovke ParkSnow.
 
-## Webová administrácia
+## Prvé pripojenie a nastavenie
 
-Otvorte adresu zobrazenú v aplikácii, napríklad `http://192.168.4.54:8090/`. Zadajte dočasný token z obrazovky ParkSnow. Prehľad zobrazuje stav spojenia, verziu APK, port a dobu behu služby. Po pripojení obnovuje stav každých 15 sekúnd. Jazyk a vzhľad sa ukladajú v prehliadači. Token zostáva v pamäti otvorenej stránky a po opätovnom načítaní ho treba zadať znova.
+1. V ParkSnow zvoľte **Odtlačok certifikátu TLS (SHA-256)**. Na každom zariadení vzniká samostatný certifikát podpísaný zariadením a súkromný kľúč sa uloží do Android Keystore.
+2. Pri prvom otvorení HTTPS adresy môže prehliadač zobraziť upozornenie pre nedôveryhodný certifikát alebo lokálnu IP adresu. V podrobnostiach certifikátu porovnajte SHA‑256 s hodnotou z obrazovky. Pokračujte iba vtedy, ak sa zhoduje a prehliadač umožňuje dôverovať tomuto spojeniu. Pri zmene odtlačku overenie zopakujte.
+3. Na zariadení vyberte **Zobraziť kód nastavenia**. Na overenej HTTPS stránke zadajte kód, vlastné používateľské meno a heslo s aspoň 12 znakmi. Kód platí 15 minút od spustenia servera, po použití zmizne a už sa nedá použiť.
+4. Pri ďalšom prístupe použite svoj účet. V časti **Účty** môže Admin vytvárať a odstraňovať ďalšie účty. Admin nemôže odstrániť účet, ktorým je práve prihlásený.
 
-HTML, CSS a JavaScript sú súčasťou APK a načítavajú sa z rovnakého servera ako REST API. Verejne prístupná je prihlasovacia stránka s jej statickými súbormi. Stav zariadenia vyžaduje token.
+Heslá sú uložené v súkromnom úložisku mimo automatických záloh ako PBKDF2-HMAC-SHA256 hashe so samostatnou náhodnou soľou a 600 000 iteráciami. Aplikácia obmedzuje prihlasovacie a nastavovacie pokusy na osem za päť minút z jednej adresy aj celkovým limitom. Administrácia je určená pre dôveryhodnú LAN alebo existujúcu VPN.
 
-Správu médií, playlistov a harmonogramov opisuje [dokumentácia obsahu](media-program.md).
-
-## Prístup k REST API
-
-Na zariadení zvoľte **Zobraziť token API** a token použite v hlavičke `Authorization: Bearer …`. Token je náhodný, existuje v pamäti počas behu služby a zmení sa pri každom jej spustení. API povolí čítanie iba s týmto tokenom. Odpovede zakazujú ukladanie do vyrovnávacej pamäte. Server počúva na sieťových rozhraniach zariadenia. Používajte ho iba v dôveryhodnej LAN alebo cez existujúcu VPN s prístupom k zariadeniu. HTTP obsah ani token nešifruje. Port nezverejňujte smerom do internetu.
-
-| Metóda a cesta | Úspešná odpoveď |
+| Rola | Práva |
 | --- | --- |
-| `GET /api/v1/health` | `{"status":"ok"}` |
+| Admin | Stav, médiá, playlisty, harmonogram a správa účtov |
+| Editor | Stav, médiá, playlisty a výber záložného playlistu. Pravidlá harmonogramu môže čítať ako súčasť programu, ich uloženie so zmenami je zakázané. |
+
+## REST API
+
+Všetky dátové trasy vyžadujú reláciu. Po úspešnom prihlásení posielajte v hlavičke `Authorization: Bearer …` hodnotu `token` z odpovede. Relácia zanikne po odhlásení, odstránení účtu, reštarte servera, 30 minútach bez API aktivity alebo najneskôr po ôsmich hodinách. Web uchováva token iba v pamäti otvorenej stránky. Pri neplatnej relácii API vráti `401`, pri nedostatočnej role `403`. Zmeny a prihlasovanie posielajte cez HTTPS.
+
+| Metóda a cesta | Telo alebo výsledok |
+| --- | --- |
+| `GET /api/v1/auth/state` | Verejný údaj `setupRequired` pre prihlasovaciu stránku |
+| `POST /api/v1/auth/setup` | JSON s poľami `code`, `username`, `password`. Len pri prvom nastavení |
+| `POST /api/v1/auth/login` | JSON s poľami `username`, `password`. Vráti `token` a objekt `user` |
+| `POST /api/v1/auth/logout` | Ukončí aktuálnu reláciu |
+| `GET /api/v1/users` | Zoznam účtov. Admin |
+| `POST /api/v1/users` | JSON s poľami `username`, `password`, `role` (`ADMIN` alebo `EDITOR`). Admin |
+| `DELETE /api/v1/users` | JSON s poľom `username`. Ukončí aj relácie účtu. Admin |
+| `GET /api/v1/health` | Stav služby |
 | `GET /api/v1/status` | Identifikátor služby, verzia APK, port a počet sekúnd od spustenia služby |
 
-Chýbajúci alebo neplatný token vráti `401`, neznáma cesta s platným tokenom `404` a nepodporovaná metóda na známej ceste `405` s hlavičkou `Allow: GET`.
-
-Na Macu môžete token načítať bez jeho uloženia do histórie. Adresu nahraďte hodnotou z obrazovky.
-
-```sh
-read -rs 'parksnow_token?Token ParkSnow: '
-curl --header "Authorization: Bearer $parksnow_token" http://192.168.4.54:8090/api/v1/status
-unset parksnow_token
-```
-
-Pri skúške emulátora presmerujte port pomocou `adb -s emulator-5554 forward tcp:18090 tcp:8090` a použite `http://127.0.0.1:18090`. Po skúške ho odstráňte príkazom `adb -s emulator-5554 forward --remove tcp:18090`.
+Správu médií, playlistov a harmonogramov opisuje [dokumentácia obsahu](media-program.md).

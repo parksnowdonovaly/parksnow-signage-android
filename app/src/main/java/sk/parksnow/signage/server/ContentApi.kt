@@ -20,7 +20,9 @@ import java.util.concurrent.Semaphore
 import kotlinx.coroutines.runBlocking
 import org.json.JSONException
 import org.json.JSONObject
+import sk.parksnow.signage.auth.Role
 import sk.parksnow.signage.content.ContentRepository
+import sk.parksnow.signage.content.ScheduleForbidden
 import sk.parksnow.signage.content.MediaInUse
 import sk.parksnow.signage.content.MediaSettings
 import sk.parksnow.signage.content.ProgramConflict
@@ -34,7 +36,7 @@ internal class ContentApi(private val repository: ContentRepository, private val
     private val uploadSlots = Semaphore(1)
     private val previewSlots = Semaphore(2)
 
-    fun serve(request: IHTTPSession): Response? = try {
+    fun serve(request: IHTTPSession, role: Role): Response? = try {
         when (request.uri) {
             "/api/v1/media" -> when (request.method) {
                 Method.GET -> json(Status.OK, JSONObject().put("media", repository.media()))
@@ -43,7 +45,7 @@ internal class ContentApi(private val repository: ContentRepository, private val
             }
             "/api/v1/program" -> when (request.method) {
                 Method.GET -> json(Status.OK, repository.program())
-                Method.PUT -> json(Status.OK, repository.saveProgram(body(request)))
+                Method.PUT -> json(Status.OK, repository.saveProgram(body(request), canEditSchedule = role == Role.ADMIN))
                 else -> methods("GET, PUT")
             }
             else -> mediaRoute(request)
@@ -54,6 +56,8 @@ internal class ContentApi(private val repository: ContentRepository, private val
         problem(Status.PAYLOAD_TOO_LARGE, "storage_limit")
     } catch (_: InvalidMediaException) {
         problem(Status.UNSUPPORTED_MEDIA_TYPE, "invalid_media")
+    } catch (_: ScheduleForbidden) {
+        problem(Status.FORBIDDEN, "forbidden")
     } catch (_: ProgramConflict) {
         problem(Status.CONFLICT, "program_changed")
     } catch (_: MediaInUse) {

@@ -1,6 +1,6 @@
 # Médiá, playlisty a harmonogram
 
-Po pripojení tokenom API otvorte **Médiá**. Súbory možno vybrať naraz alebo presunúť do oblasti pre nahrávanie. Pri každom súbore sa zobrazuje postup prenosu. V knižnici možno vyhľadať a filtrovať súbory, zobraziť náhľad s rozmermi a dĺžkou videa, zmeniť názov, nastaviť aktivitu a platnosť, alebo súbor odstrániť. Médium použité v playliste najskôr odoberte z playlistu a program uložte.
+Po prihlásení otvorte **Médiá**. Súbory možno vybrať naraz alebo presunúť do oblasti pre nahrávanie. Pri každom súbore sa zobrazuje postup prenosu. V knižnici možno vyhľadať a filtrovať súbory, zobraziť náhľad s rozmermi a dĺžkou videa, zmeniť názov, nastaviť aktivitu a platnosť, alebo súbor odstrániť. Médium použité v playliste najskôr odoberte z playlistu a program uložte.
 
 V časti **Playlisty** vytvorte playlist, pridajte položky a usporiadajte ich presunutím alebo šípkami. Pre obrázky je k dispozícii trvanie 1 až 300 sekúnd na položku. Záložný playlist sa použije mimo zodpovedajúcich pravidiel. Zmeny playlistov a harmonogramu sa ukladajú tlačidlom **Uložiť playlisty a harmonogram**.
 
@@ -10,7 +10,7 @@ Prehrávač spustite na obrazovke ParkSnow. Zmeny načíta aj počas prehrávani
 
 ## REST API
 
-Každá trasa vyžaduje hlavičku `Authorization: Bearer …`. Používa sa lokálna adresa zabudovaného servera.
+Každá trasa vyžaduje [reláciu](local-api.md) v hlavičke `Authorization: Bearer …`. Úprava harmonogramu vyžaduje rolu Admin. Používa sa lokálna adresa zabudovaného servera.
 
 | Metóda a cesta | Účel |
 | --- | --- |

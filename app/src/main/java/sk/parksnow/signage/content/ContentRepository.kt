@@ -17,6 +17,7 @@ import sk.parksnow.signage.media.LocalMedia
 import sk.parksnow.signage.media.LocalMediaStore
 
 internal data class PlaybackEntry(val media: LocalMedia, val seconds: Int)
+internal class ScheduleForbidden : IllegalStateException()
 internal class ProgramConflict : IllegalStateException()
 internal class MediaInUse : IllegalStateException()
 
@@ -50,10 +51,11 @@ internal class ContentRepository(context: Context) {
     fun file(id: String): LocalMedia = storage.listNow().firstOrNull { it.file.name == id }
         ?: throw FileNotFoundException()
 
-    fun saveProgram(input: JSONObject): JSONObject = synchronized(catalogLock) {
+    fun saveProgram(input: JSONObject, canEditSchedule: Boolean): JSONObject = synchronized(catalogLock) {
         val state = read()
         val proposed = Program.read(input)
         if (proposed.revision != state.program.revision) throw ProgramConflict()
+        if (!canEditSchedule && proposed.schedules != state.program.schedules) throw ScheduleForbidden()
         val known = storage.listNow().mapTo(hashSetOf()) { it.file.name }
         require(proposed.playlists.all { playlist -> playlist.items.all { it.mediaId in known } })
         val next = proposed.copy(revision = state.program.revision + 1)

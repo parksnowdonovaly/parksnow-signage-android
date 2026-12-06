@@ -32,7 +32,8 @@ internal fun LocalServerControls() {
     var portInput by rememberSaveable {
         mutableStateOf(preferences.getInt("port", LocalServerService.DEFAULT_PORT).toString())
     }
-    var showToken by remember(state) { mutableStateOf(false) }
+    var showSetupCode by remember(state) { mutableStateOf(false) }
+    var showFingerprint by remember(state) { mutableStateOf(false) }
     var permissionDenied by rememberSaveable { mutableStateOf(false) }
     val validPort = portInput.toIntOrNull()?.takeIf { it in 1024..65535 }
     val startServer: (Int) -> Unit = { port ->
@@ -51,18 +52,27 @@ internal fun LocalServerControls() {
     }
 
     when (val current = state) {
+        is LocalServerState.Starting -> Text(stringResource(R.string.server_starting))
         is LocalServerState.Running -> {
             Text(stringResource(R.string.server_listening, current.port))
             if (current.addresses.isNotEmpty()) {
                 SelectionContainer {
-                    Text(current.addresses.joinToString("\n") { "http://$it:${current.port}" })
+                    Text(current.addresses.joinToString("\n") { "https://$it:${current.port}" })
                 }
             }
-            Button(onClick = { showToken = !showToken }) {
-                Text(stringResource(if (showToken) R.string.server_hide_token else R.string.server_show_token))
+            Button(onClick = { showFingerprint = !showFingerprint }) {
+                Text(stringResource(R.string.server_fingerprint))
             }
-            if (showToken) {
-                SelectionContainer { Text(current.token) }
+            if (showFingerprint) {
+                SelectionContainer { Text(current.fingerprint) }
+            }
+            if (current.setupCode != null) {
+                Button(onClick = { showSetupCode = !showSetupCode }) {
+                    Text(stringResource(if (showSetupCode) R.string.server_hide_token else R.string.server_show_token))
+                }
+                if (showSetupCode) {
+                    SelectionContainer { Text(current.setupCode) }
+                }
             }
             Button(onClick = { context.stopService(Intent(context, LocalServerService::class.java)) }) {
                 Text(stringResource(R.string.server_stop))

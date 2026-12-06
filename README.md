@@ -18,9 +18,9 @@ Debug APK sa vytvorí v `app/build/outputs/apk/debug/app-debug.apk`. Minimálne 
 1. **Android TV a prepínanie** — spustenie z TV launchera, ručné odovzdanie obrazovky a debug skúška obmedzení Androidu. [Testovací postup](docs/switch-probe.md)
 2. **Lokálny server** — služba a autentifikované čítanie stavu. [Použitie a dokumentácia REST API](docs/local-api.md)
 3. **Prehrávač a úložisko** — Media3, lokálny import a celoobrazovková slučka. [Použitie prehrávača](docs/offline-playback.md)
-4. **Webová administrácia** — responzívny prehľad lokálneho stavu s dočasným tokenom, slovenčinou, angličtinou a voľbou vzhľadu. [Použitie](docs/local-api.md#webová-administrácia)
+4. **Webová administrácia** — responzívny prehľad lokálneho stavu s prihlásením, slovenčinou, angličtinou a voľbou vzhľadu. [Použitie](docs/local-api.md)
 5. **Médiá, playlisty a harmonogramy** — webový import, knižnica, zmena poradia a plánovanie obsahu. [Použitie a API](docs/media-program.md)
-6. **Prístupy** — prvotné nastavenie, roly, relácie, obmedzenie pokusov a kontrola vstupov.
+6. **Prístupy** — lokálne HTTPS, jednorazové nastavenie, účty Admin a Editor, relácie a obmedzenie pokusov. [Nastavenie a API](docs/local-api.md)
 7. **Philips** — príkazy podľa dokumentácie pre konkrétny model a overenie na obrazovke.
 8. **Striedanie** — až po overení oboch smerov a spoľahlivého zisťovania stavu.
 9. **Aktualizácie** — podpísané APK, kontrola integrity, záloha a systémové potvrdenie.

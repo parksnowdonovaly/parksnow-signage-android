@@ -1,6 +1,6 @@
 const words = {
   sk: {
-    media: 'Médiá', playlists: 'Playlisty', schedule: 'Harmonogram', needToken: 'Pripojte sa tokenom API.',
+    media: 'Médiá', playlists: 'Playlisty', schedule: 'Harmonogram', needToken: 'Prihláste sa do ParkSnow.',
     loadingContent: 'Načítavam obsah…', upload: 'Nahrať médiá', drop: 'Presuňte sem videá alebo obrázky',
     search: 'Hľadať podľa názvu', all: 'Všetky formáty', images: 'Obrázky', videos: 'Videá',
     title: 'Názov', enabled: 'Aktívne', from: 'Platnosť od', until: 'Platnosť do',
@@ -19,6 +19,7 @@ const words = {
     storage_limit: 'Súbor presahuje limit úložiska alebo povinnú rezervu.',
     invalid_media: 'Súbor je poškodený alebo má nepodporovaný formát.',
     program_changed: 'Program sa medzičasom zmenil. Načítajte aktuálnu verziu.',
+    forbidden: 'Táto zmena harmonogramu vyžaduje rolu Admin.',
     media_in_use: 'Médium je v playliste. Najprv ho z neho odoberte a uložte playlist.',
     upload_busy: 'Zariadenie už spracúva nahrávanie. Skúste znova.',
     preview_unavailable: 'Náhľad pre toto médium nie je dostupný.',
@@ -26,7 +27,7 @@ const words = {
     unavailable: 'Požiadavka zlyhala. Skontrolujte spojenie a skúste znova.',
   },
   en: {
-    media: 'Media', playlists: 'Playlists', schedule: 'Schedule', needToken: 'Connect using an API token.',
+    media: 'Media', playlists: 'Playlists', schedule: 'Schedule', needToken: 'Sign in to ParkSnow.',
     loadingContent: 'Loading content…', upload: 'Upload media', drop: 'Drop videos or images here',
     search: 'Search by name', all: 'All formats', images: 'Images', videos: 'Videos',
     title: 'Name', enabled: 'Active', from: 'Valid from', until: 'Valid until',
@@ -45,6 +46,7 @@ const words = {
     storage_limit: 'The file exceeds the storage limit or minimum free space.',
     invalid_media: 'The file is damaged or its format is unsupported.',
     program_changed: 'The program changed. Reload the latest version.',
+    forbidden: 'Changing the schedule requires the Admin role.',
     media_in_use: 'This media is in a playlist. Remove it there and save the playlist first.',
     upload_busy: 'The device is processing another upload. Try again.',
     preview_unavailable: 'A preview is unavailable for this item.',
@@ -101,6 +103,7 @@ export function mountContent(root, { request, uploadRequest, language }) {
   let tab = '';
   let connected = false;
   let shownLanguage;
+  let isAdmin = false;
   let media;
   let program;
   let dirty = false;
@@ -416,6 +419,10 @@ export function mountContent(root, { request, uploadRequest, language }) {
         card.append(row);
       });
       card.append(button(t('delete'), () => {
+        if (!isAdmin && program.schedules.some(rule => rule.playlistId === playlist.id)) {
+          notify(t('forbidden'), true);
+          return;
+        }
         if (!window.confirm(t('removePlaylist'))) return;
         change(() => {
           program.playlists = program.playlists.filter(entry => entry.id !== playlist.id);
@@ -503,10 +510,11 @@ export function mountContent(root, { request, uploadRequest, language }) {
   }
 
   return {
-    show(view, authenticated) {
+    show(view, authenticated, admin) {
       const previouslyConnected = connected;
       const changed = tab !== view || connected !== authenticated || shownLanguage !== language();
       connected = authenticated;
+      isAdmin = admin;
       shownLanguage = language();
       tab = view;
       if (!connected && previouslyConnected) {

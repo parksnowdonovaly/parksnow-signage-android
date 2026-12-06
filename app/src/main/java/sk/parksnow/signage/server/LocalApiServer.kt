@@ -1,17 +1,16 @@
 package sk.parksnow.signage.server
 
 import fi.iki.elonen.NanoHTTPD
-import java.security.MessageDigest
+import sk.parksnow.signage.auth.Account
 
 internal class LocalApiServer(
     port: Int,
-    token: String,
+    private val authorize: (IHTTPSession) -> Account?,
     private val adminAssets: Map<String, AdminAsset> = emptyMap(),
     private val contentApi: ContentApi? = null,
+    private val auth: AuthApi? = null,
     private val status: () -> String,
 ) : NanoHTTPD(port) {
-    private val authorization = "Bearer $token".toByteArray(Charsets.UTF_8)
-
     init {
         setAsyncRunner(BoundedConnections())
     }
@@ -27,12 +26,18 @@ internal class LocalApiServer(
                 addHeader("Referrer-Policy", "no-referrer")
             }
         }
-        val supplied = session.headers["authorization"]?.toByteArray(Charsets.UTF_8)
-        if (supplied == null || !MessageDigest.isEqual(authorization, supplied)) {
+        val origin = session.headers["origin"]
+        if (origin != null && origin != "https://${session.headers["host"]}") {
+            return json(Response.Status.FORBIDDEN, """{"error":"forbidden_origin"}""")
+        }
+        auth?.publicEndpoint(session)?.let { return it }
+        val account = authorize(session)
+        if (account == null) {
             return json(Response.Status.UNAUTHORIZED, """{"error":"unauthorized"}""")
                 .apply { addHeader("WWW-Authenticate", "Bearer") }
         }
-        contentApi?.serve(session)?.let { return it }
+        auth?.protectedEndpoint(session, account)?.let { return it }
+        contentApi?.serve(session, account.role)?.let { return it }
         if (session.uri !in routes) {
             return json(Response.Status.NOT_FOUND, """{"error":"not_found"}""")
         }

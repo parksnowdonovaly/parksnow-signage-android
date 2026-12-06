@@ -10,28 +10,45 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
-import android.util.Base64
 import android.util.Log
 import java.io.IOException
 import java.net.Inet4Address
 import java.net.NetworkInterface
-import java.security.SecureRandom
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONObject
 import sk.parksnow.signage.MainActivity
 import sk.parksnow.signage.R
+import sk.parksnow.signage.auth.Accounts
+import sk.parksnow.signage.auth.randomCredential
 import sk.parksnow.signage.content.ContentRepository
 import sk.parksnow.signage.media.LocalMediaStore
 
 internal sealed interface LocalServerState {
     data object Stopped : LocalServerState
-    data class Running(val port: Int, val token: String, val addresses: List<String>) : LocalServerState
+    data class Starting(val port: Int) : LocalServerState
+    data class Running(
+        val port: Int,
+        val setupCode: String?,
+        val fingerprint: String,
+        val addresses: List<String>,
+    ) : LocalServerState
     data class Error(val port: Int) : LocalServerState
 }
 
 class LocalServerService : Service() {
     private var server: LocalApiServer? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var startup: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -40,7 +57,7 @@ class LocalServerService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        if (server != null) return START_NOT_STICKY
+        if (server != null || startup?.isActive == true) return START_NOT_STICKY
 
         val port = intent?.getIntExtra(EXTRA_PORT, DEFAULT_PORT) ?: DEFAULT_PORT
         if (port !in 1024..65535) {
@@ -56,26 +73,38 @@ class LocalServerService : Service() {
             startForeground(NOTIFICATION_ID, foregroundNotification)
         }
 
-        val token = ByteArray(32).also(SecureRandom()::nextBytes).let {
-            Base64.encodeToString(it, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+        mutableState.value = LocalServerState.Starting(port)
+        startup = scope.launch {
+            try {
+                startServer(port)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Log.w(TAG, "Cannot start HTTPS server on port $port", error)
+                mutableState.value = LocalServerState.Error(port)
+                stopSelf()
+            }
+        }
+        return START_NOT_STICKY
+    }
+
+    private suspend fun startServer(port: Int) {
+        val accounts = Accounts(this)
+        val (tls, setupCode) = withContext(Dispatchers.IO) {
+            DeviceTls.load() to (if (accounts.initialized()) null else randomCredential())
         }
         val appVersion = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
         val startedAt = SystemClock.elapsedRealtime()
-        val adminAssets = try {
-            mapOf(
-                "/" to readAdminAsset("index.html", "text/html"),
-                "/assets/admin.css" to readAdminAsset("admin.css", "text/css"),
-                "/assets/admin.js" to readAdminAsset("admin.js", "text/javascript"),
-                "/assets/content.js" to readAdminAsset("content.js", "text/javascript"),
-            )
-        } catch (error: IOException) {
-            Log.e(TAG, "Cannot load bundled administration", error)
-            mutableState.value = LocalServerState.Error(port)
-            stopSelf()
-            return START_NOT_STICKY
-        }
+        val adminAssets = mapOf(
+            "/" to readAdminAsset("index.html", "text/html"),
+            "/assets/admin.css" to readAdminAsset("admin.css", "text/css"),
+            "/assets/admin.js" to readAdminAsset("admin.js", "text/javascript"),
+            "/assets/content.js" to readAdminAsset("content.js", "text/javascript"),
+            "/assets/accounts.js" to readAdminAsset("accounts.js", "text/javascript"),
+        )
+        val auth = AuthApi(accounts, setupCode, ::clearSetupCode)
         val content = ContentApi(ContentRepository(this), LocalMediaStore(this))
-        val listener = LocalApiServer(port, token, adminAssets, content) {
+        val listener = LocalApiServer(port, auth::authenticate, adminAssets, content, auth) {
             JSONObject()
                 .put("service", "parksnow-signage")
                 .put("version", appVersion)
@@ -83,23 +112,37 @@ class LocalServerService : Service() {
                 .put("uptimeSeconds", (SystemClock.elapsedRealtime() - startedAt) / 1000)
                 .toString()
         }
+        val protocols = tls.context.supportedSSLParameters.protocols
+            .filter { it == "TLSv1.2" || it == "TLSv1.3" }.toTypedArray()
+        listener.makeSecure(tls.context.serverSocketFactory, protocols)
         try {
             listener.start(5_000, false)
-            server = listener
-            mutableState.value = LocalServerState.Running(port, token, ipv4Addresses())
         } catch (error: IOException) {
             listener.stop()
-            Log.w(TAG, "Cannot listen on port $port", error)
-            mutableState.value = LocalServerState.Error(port)
-            stopSelf()
+            throw error
         }
-        return START_NOT_STICKY
+        server = listener
+        mutableState.value = LocalServerState.Running(port, setupCode, tls.fingerprint, ipv4Addresses())
+        if (setupCode != null) {
+            scope.launch {
+                delay(15 * 60 * 1000L)
+                clearSetupCode()
+            }
+        }
+    }
+
+    private fun clearSetupCode() {
+        val current = mutableState.value
+        if (current is LocalServerState.Running && current.setupCode != null) {
+            mutableState.compareAndSet(current, current.copy(setupCode = null))
+        }
     }
 
     override fun onDestroy() {
+        scope.cancel()
         server?.stop()
         server = null
-        if (mutableState.value is LocalServerState.Running) {
+        if (mutableState.value !is LocalServerState.Error) {
             mutableState.value = LocalServerState.Stopped
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
