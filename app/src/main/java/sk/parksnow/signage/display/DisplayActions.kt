@@ -46,6 +46,8 @@ internal object DisplayActions {
         else if (foreground.get() === activity) foreground.clear()
     }
 
+    fun hasFocus(): Boolean = foreground.get()?.hasWindowFocus() == true
+
     fun leaveParkSnow() {
         main.post {
             foreground.get()?.takeIf { it.hasWindowFocus() }?.moveTaskToBack(true)

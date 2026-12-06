@@ -12,6 +12,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import sk.parksnow.signage.display.DisplayActions
 
 @Composable
 internal fun SwitchTestControls() {
@@ -38,8 +39,12 @@ private object SwitchProbe {
 
     fun schedule(context: Context, delayMs: Long) {
         pendingRequest?.let(handler::removeCallbacks)
-        val request = Runnable {
+        val request = Runnable probe@{
             pendingRequest = null
+            if (DisplayActions.hasFocus()) {
+                Log.i(SWITCH_LOG_TAG, "probe skipped: ParkSnow already has focus")
+                return@probe
+            }
             Log.i(SWITCH_LOG_TAG, "request overlayAllowed=${Settings.canDrawOverlays(context)}")
             val intent = Intent(context, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
