@@ -368,3 +368,20 @@ body.signed-out { color-scheme:dark; color:#edf7ff; background:#081d2b; }
 .signed-out #account-connection input { width:100%; min-height:26px; border:0; padding:0; outline:0; background:transparent; }
 .signed-out #account-connection button { margin-top:8px; }
 .signed-out #account-connection .error, .signed-out #error { color:#ffb5be; }
+
+.sidebar-footer { display:grid; gap:5px; margin-top:auto; padding-top:14px; border-top:1px solid var(--line); }
+.sidebar-logout { text-align:left; font:inherit; border:0; background:transparent; }
+.sidebar .sidebar-footer .nav-link { color:var(--muted); }
+.theme-switch { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;
+  padding:12px 4px 0; color:var(--muted); font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; }
+.theme-options { display:flex; gap:2px; padding:3px; border:1px solid var(--line); border-radius:8px; }
+.theme-options button { min-width:33px; min-height:33px; padding:2px; color:var(--text); background:transparent; }
+.theme-options button[aria-pressed="true"] { color:#041c2a; background:var(--accent-stripe); }
+.visually-hidden { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+#settings-view .preferences { justify-items:start; }
+.playback-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px;
+  padding:0 0 18px; border-bottom:1px solid var(--line); }
+@media (max-width:820px) {
+  .sidebar-footer { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+  .theme-switch { padding-top:0; }
+}

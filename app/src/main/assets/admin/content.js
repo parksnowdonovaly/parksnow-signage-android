@@ -518,7 +518,9 @@ export function mountContent(root, { request, uploadRequest, language }) {
     const heading = el('h1', t(tab === 'media' ? 'playbackOverview' : tab));
     const notice = el('p', message, `content-message${messageIsError ? ' error' : ''}`);
     notice.setAttribute('role', 'status');
-    root.replaceChildren(heading, notice);
+    const header = el('header', '', 'playback-heading');
+    header.append(heading);
+    root.replaceChildren(header, notice);
     if (!connected) {
       const link = el('a', t('needToken'), 'nav-link');
       link.href = '#connection';
@@ -544,7 +546,9 @@ export function mountContent(root, { request, uploadRequest, language }) {
     }
     const section = el('fieldset', '', 'feature-content');
     section.disabled = working;
-    section.append(tab === 'media' ? mediaView() : tab === 'playlists' ? playlistView() : scheduleView());
+    const view = tab === 'media' ? mediaView() : tab === 'playlists' ? playlistView() : scheduleView();
+    if (tab === 'media') header.append(view.querySelector('.media-upload > button'));
+    section.append(view);
     root.append(section);
     if (uploadInfo) paintUpload();
   }

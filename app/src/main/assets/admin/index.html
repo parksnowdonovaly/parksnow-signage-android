@@ -14,26 +14,29 @@
       <a class="brand" href="/" aria-label="ParkSnow Signage">
         <img class="brand-logo brand-light" src="/assets/parksnow-logo.svg" alt="">
         <img class="brand-logo brand-dark" src="/assets/parksnow-logo-dark.svg" alt="">
-        <small>Signage</small>
+        <small>ParkSnow Signage</small>
       </a>
       <nav id="admin-navigation" aria-label="ParkSnow" hidden>
         <p class="nav-group" data-i18n="navContent">Obsah</p>
-        <a class="nav-link" href="#overview" aria-current="page"><span class="nav-icon" aria-hidden="true">▦</span><span data-i18n="overview">Prehľad</span></a>
-        <a class="nav-link" href="#media"><span class="nav-icon" aria-hidden="true">▧</span><span data-i18n="media">Médiá</span></a>
-        <a class="nav-link" href="#playlists"><span class="nav-icon" aria-hidden="true">☷</span><span data-i18n="playlists">Playlisty</span></a>
+        <a class="nav-link" href="#media"><span class="nav-icon" aria-hidden="true">☷</span><span data-i18n="navPlayback">Plán prehrávania</span></a>
+        <a class="nav-link" href="#playlists"><span class="nav-icon" aria-hidden="true">▤</span><span data-i18n="playlists">Playlisty</span></a>
         <a class="nav-link" href="#schedule" data-admin hidden><span class="nav-icon" aria-hidden="true">◷</span><span data-i18n="schedule">Harmonogram</span></a>
         <p class="nav-group" data-i18n="navManagement">Správa</p>
-        <a class="nav-link" href="#display" data-admin hidden><span class="nav-icon" aria-hidden="true">▣</span><span data-i18n="display">Obrazovka</span></a>
-        <a class="nav-link" href="#users" data-admin hidden><span class="nav-icon" aria-hidden="true">♙</span><span data-i18n="users">Účty</span></a>
-        <a class="nav-link" href="#connection"><span class="nav-icon" aria-hidden="true">↔</span><span data-i18n="connection">Pripojenie</span></a>
+        <a class="nav-link" href="#display" data-admin hidden><span class="nav-icon" aria-hidden="true">▣</span><span data-i18n="navDisplays">Televízory</span></a>
+        <a class="nav-link" href="#settings"><span class="nav-icon" aria-hidden="true">⚙</span><span data-i18n="navSettings">Nastavenia</span></a>
+        <a class="nav-link" href="#overview"><span class="nav-icon" aria-hidden="true">⌁</span><span data-i18n="navSystem">O systéme</span></a>
       </nav>
-      <div class="preferences">
-        <label><span data-i18n="language">Jazyk</span>
-          <select id="language"><option value="sk">Slovenčina</option><option value="en">English</option></select>
-        </label>
-        <label><span data-i18n="appearance">Vzhľad</span>
-          <select id="theme"><option value="system" data-i18n="system">Systém</option><option value="light" data-i18n="light">Svetlý</option><option value="dark" data-i18n="dark">Tmavý</option></select>
-        </label>
+      <div class="sidebar-footer">
+        <a class="nav-link" href="#connection"><span class="nav-icon" aria-hidden="true">♙</span><span data-i18n="navAccount">Môj účet</span></a>
+        <button class="nav-link sidebar-logout" type="button" id="sidebar-logout"><span class="nav-icon" aria-hidden="true">↪</span><span data-i18n="logout">Odhlásiť sa</span></button>
+        <div class="theme-switch" role="group" aria-labelledby="theme-label">
+          <span id="theme-label" data-i18n="appearance">Vzhľad</span>
+          <div class="theme-options">
+            <button type="button" data-theme-option="light"><span aria-hidden="true">☀</span><span class="visually-hidden" data-i18n="light">Svetlý</span></button>
+            <button type="button" data-theme-option="dark"><span aria-hidden="true">☾</span><span class="visually-hidden" data-i18n="dark">Tmavý</span></button>
+            <button type="button" data-theme-option="system"><span aria-hidden="true">▣</span><span class="visually-hidden" data-i18n="system">Systém</span></button>
+          </div>
+        </div>
       </div>
     </aside>
     <main>
@@ -41,7 +44,7 @@
       <div class="content">
         <section id="overview" aria-labelledby="overview-title" hidden>
           <div class="section-head overview-banner">
-            <div><h1 id="overview-title" data-i18n="overview">Prehľad</h1><p data-i18n="summary">Aktuálny stav lokálneho servera ParkSnow.</p></div>
+            <div><h1 id="overview-title" data-i18n="navSystem">O systéme</h1><p data-i18n="summary">Aktuálny stav lokálneho servera ParkSnow.</p></div>
             <button type="button" class="secondary" id="refresh" disabled data-i18n="refresh">Obnoviť</button>
           </div>
           <dl class="metrics">
@@ -58,6 +61,18 @@
         </section>
         <section id="content-view" class="content-stack" hidden></section>
         <section id="display-view" class="content-stack" hidden></section>
+        <section id="settings-view" class="content-stack" hidden>
+          <h1 data-i18n="navSettings">Nastavenia</h1>
+          <div class="panel content-stack preferences">
+            <label><span data-i18n="language">Jazyk</span>
+              <select id="language"><option value="sk">Slovenčina</option><option value="en">English</option></select>
+            </label>
+            <label><span data-i18n="appearance">Vzhľad</span>
+              <select id="theme"><option value="system" data-i18n="system">Systém</option><option value="light" data-i18n="light">Svetlý</option><option value="dark" data-i18n="dark">Tmavý</option></select>
+            </label>
+            <a class="nav-link" href="#users" data-admin hidden data-i18n="users">Účty</a>
+          </div>
+        </section>
         <section id="users-view" class="content-stack" hidden></section>
         <section class="panel" id="connection" aria-labelledby="connection-title">
           <div class="login-brand">

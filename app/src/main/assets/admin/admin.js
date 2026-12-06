@@ -6,7 +6,7 @@ import { displayText, mountDisplay } from '/assets/display.js';
 
 const messages = {
   sk: {
-    navContent: 'Obsah', navManagement: 'Správa', signInTitle: 'Vitajte späť', overview: 'Prehľad', connection: 'Pripojenie', language: 'Jazyk', appearance: 'Vzhľad',
+    navPlayback: 'Plán prehrávania', navDisplays: 'Televízory', navSettings: 'Nastavenia', navSystem: 'O systéme', navAccount: 'Môj účet', navContent: 'Obsah', navManagement: 'Správa', signInTitle: 'Vitajte späť', overview: 'Prehľad', connection: 'Pripojenie', language: 'Jazyk', appearance: 'Vzhľad',
     system: 'Systém', light: 'Svetlý', dark: 'Tmavý', device: 'Lokálne zariadenie',
     summary: 'Aktuálny stav lokálneho servera ParkSnow.', refresh: 'Obnoviť',
     version: 'Verzia aplikácie', port: 'Port HTTPS', uptime: 'Doba behu servera',
@@ -16,7 +16,7 @@ const messages = {
     checked: 'Overené o',
   },
   en: {
-    navContent: 'Content', navManagement: 'Management', signInTitle: 'Welcome back', overview: 'Overview', connection: 'Connection', language: 'Language', appearance: 'Appearance',
+    navPlayback: 'Playback plan', navDisplays: 'Displays', navSettings: 'Settings', navSystem: 'System info', navAccount: 'My account', navContent: 'Content', navManagement: 'Management', signInTitle: 'Welcome back', overview: 'Overview', connection: 'Connection', language: 'Language', appearance: 'Appearance',
     system: 'System', light: 'Light', dark: 'Dark', device: 'Local device',
     summary: 'Current status of the local ParkSnow server.', refresh: 'Refresh',
     version: 'App version', port: 'HTTPS port', uptime: 'Server uptime',
@@ -58,7 +58,7 @@ function signedIn(session) {
   user = session.user;
   state = 'loading';
   errorKey = undefined;
-  if (location.hash === '#connection') location.hash = 'overview';
+  if (location.hash === '#connection') location.hash = 'media';
   refresh();
 }
 
@@ -210,11 +210,15 @@ async function refresh() {
 function applyTheme(theme) {
   if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
   else delete document.documentElement.dataset.theme;
-  element('theme').value = document.documentElement.dataset.theme || 'system';
+  const active = document.documentElement.dataset.theme || 'system';
+  element('theme').value = active;
+  for (const button of document.querySelectorAll('[data-theme-option]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.themeOption === active));
+  }
 }
 
 function updateNavigation() {
-  const view = user ? location.hash.slice(1) : 'connection';
+  const view = user ? (location.hash.slice(1) || 'media') : 'connection';
   document.body.classList.toggle('signed-out', !user);
   element('admin-navigation').hidden = !user;
   element('connection-title').textContent = t(user ? 'connection' : 'signInTitle');
@@ -223,9 +227,11 @@ function updateNavigation() {
   const expanded = canOpen && contentTabs.has(view);
   const users = canOpen && view === 'users';
   const displayOpen = canOpen && view === 'display';
-  const section = expanded || users || displayOpen || view === 'connection' ? location.hash : '#overview';
-  element('overview').hidden = expanded || users || displayOpen || view === 'connection';
-  element('connection').hidden = expanded || users || displayOpen || (Boolean(user) && view !== 'connection');
+  const settings = view === 'settings';
+  element('settings-view').hidden = !settings;
+  const section = expanded || users || displayOpen || settings || view === 'connection' ? '#' + view : '#overview';
+  element('overview').hidden = expanded || users || displayOpen || settings || view === 'connection';
+  element('connection').hidden = expanded || users || displayOpen || settings || (Boolean(user) && view !== 'connection');
   element('quick-links').hidden = !user;
   element('content-view').hidden = !expanded;
   element('users-view').hidden = !users;
@@ -240,6 +246,13 @@ function updateNavigation() {
   }
 }
 
+element('sidebar-logout').addEventListener('click', signOut);
+for (const button of document.querySelectorAll('[data-theme-option]')) {
+  button.addEventListener('click', () => {
+    applyTheme(button.dataset.themeOption);
+    preferences.set('parksnow-theme', button.dataset.themeOption);
+  });
+}
 element('refresh').addEventListener('click', refresh);
 element('language').value = language;
 element('language').addEventListener('change', event => {
