@@ -1,0 +1,31 @@
+# ParkSnow Signage
+
+Lokálny digital signage systém pre Android vo vývoji. Prvá etapa obsahuje Android TV obrazovku a debug skúšku návratu ParkSnow do popredia. Na cieľovom Philipse sa návrat na QEX robí ovládačom cez **SOURCE → Custom**.
+
+## Zostavenie
+
+Otvorte projekt v Android Studio. Aktuálny Gradle wrapper používa JDK 25 a projekt potrebuje Android SDK 37.0 na zostavenie. Na macOS možno použiť JBR dodaný s Android Studio.
+
+```sh
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+```
+
+Debug APK sa vytvorí v `app/build/outputs/apk/debug/app-debug.apk`. Minimálne SDK aplikácie je 26. Cieľová obrazovka s Androidom 11 používa SDK 30.
+
+## Vývoj
+
+1. **Android TV a prepínanie** — spustenie z TV launchera, ručné odovzdanie obrazovky a debug skúška obmedzení Androidu. [Testovací postup](docs/switch-probe.md)
+2. **Lokálny server** — služba, stav a autentifikované ovládanie cez REST API.
+3. **Prehrávač a úložisko** — Media3, spracovanie médií, správa kapacity a prehrávanie bez internetu.
+4. **Webová administrácia** — statický frontend zabalený do APK.
+5. **Playlisty a harmonogramy** — atomické zmeny, plánovanie a platnosť obsahu.
+6. **Prístupy** — prvotné nastavenie, roly, relácie, obmedzenie pokusov a kontrola vstupov.
+7. **Philips** — príkazy podľa dokumentácie pre konkrétny model a overenie na obrazovke.
+8. **Striedanie** — až po overení oboch smerov a spoľahlivého zisťovania stavu.
+9. **Aktualizácie** — podpísané APK, kontrola integrity, záloha a systémové potvrdenie.
+10. **Diagnostika a záťažové testy** — export, rotácia logov a skúška dlhodobej prevádzky.
+
+Architektúra počíta s oddelením Android prehrávača, úložiska a plánovania od HTTP adaptéra a webového rozhrania. Ovládanie obrazovky a aktualizácie budú samostatné adaptéry. V prvej etape je ovládanie popredia izolované v debug source sete. HTTP API a produkčné adaptéry zatiaľ neexistujú.
+
+[MIT licencia](LICENSE)
