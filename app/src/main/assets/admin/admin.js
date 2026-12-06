@@ -6,7 +6,7 @@ import { displayText, mountDisplay } from '/assets/display.js';
 
 const messages = {
   sk: {
-    navContent: 'Obsah', navManagement: 'Správa', overview: 'Prehľad', connection: 'Pripojenie', language: 'Jazyk', appearance: 'Vzhľad',
+    navContent: 'Obsah', navManagement: 'Správa', signInTitle: 'Prihlásenie', overview: 'Prehľad', connection: 'Pripojenie', language: 'Jazyk', appearance: 'Vzhľad',
     system: 'Systém', light: 'Svetlý', dark: 'Tmavý', device: 'Lokálne zariadenie',
     summary: 'Aktuálny stav lokálneho servera ParkSnow.', refresh: 'Obnoviť',
     version: 'Verzia aplikácie', port: 'Port HTTPS', uptime: 'Doba behu servera',
@@ -16,7 +16,7 @@ const messages = {
     checked: 'Overené o',
   },
   en: {
-    navContent: 'Content', navManagement: 'Management', overview: 'Overview', connection: 'Connection', language: 'Language', appearance: 'Appearance',
+    navContent: 'Content', navManagement: 'Management', signInTitle: 'Sign in', overview: 'Overview', connection: 'Connection', language: 'Language', appearance: 'Appearance',
     system: 'System', light: 'Light', dark: 'Dark', device: 'Local device',
     summary: 'Current status of the local ParkSnow server.', refresh: 'Refresh',
     version: 'App version', port: 'HTTPS port', uptime: 'Server uptime',
@@ -214,7 +214,9 @@ function applyTheme(theme) {
 }
 
 function updateNavigation() {
-  const view = location.hash.slice(1);
+  const view = user ? location.hash.slice(1) : 'connection';
+  element('admin-navigation').hidden = !user;
+  element('connection-title').textContent = t(user ? 'connection' : 'signInTitle');
   const admin = user?.role === 'ADMIN';
   const canOpen = !['schedule', 'users', 'display'].includes(view) || admin;
   const expanded = canOpen && contentTabs.has(view);
