@@ -1,6 +1,6 @@
 const words = {
   sk: {
-    editMedia: 'Upraviť', cancelMedia: 'Zrušiť', availability: 'Platnosť', always: 'Bez obmedzenia', activeMedia: 'Povolené médiá', inactiveMedia: 'Neaktívne médiá', media: 'Médiá', playlists: 'Playlisty', schedule: 'Harmonogram', needToken: 'Prihláste sa do ParkSnow.',
+    addContent: 'Pridať obsah', playbackOverview: 'Prehľad prehrávania', countMedia: 'Počet položiek', actionsMedia: 'Akcie', formatMedia: 'Formát', editMedia: 'Upraviť', cancelMedia: 'Zrušiť', availability: 'Platnosť', always: 'Bez obmedzenia', activeMedia: 'Zapnuté', inactiveMedia: 'Vypnuté', media: 'Médiá', playlists: 'Playlisty', schedule: 'Harmonogram', needToken: 'Prihláste sa do ParkSnow.',
     loadingContent: 'Načítavam obsah…', upload: 'Nahrať médiá', drop: 'Presuňte sem videá alebo obrázky',
     search: 'Hľadať podľa názvu', all: 'Všetky formáty', images: 'Obrázky', videos: 'Videá',
     title: 'Názov', enabled: 'Aktívne', from: 'Platnosť od', until: 'Platnosť do',
@@ -27,7 +27,7 @@ const words = {
     unavailable: 'Požiadavka zlyhala. Skontrolujte spojenie a skúste znova.',
   },
   en: {
-    editMedia: 'Edit', cancelMedia: 'Cancel', availability: 'Availability', always: 'Any date', activeMedia: 'Enabled media', inactiveMedia: 'Inactive media', media: 'Media', playlists: 'Playlists', schedule: 'Schedule', needToken: 'Sign in to ParkSnow.',
+    addContent: 'Add content', playbackOverview: 'Playback overview', countMedia: 'Items', actionsMedia: 'Actions', formatMedia: 'Format', editMedia: 'Edit', cancelMedia: 'Cancel', availability: 'Availability', always: 'Any date', activeMedia: 'Enabled media', inactiveMedia: 'Inactive media', media: 'Media', playlists: 'Playlists', schedule: 'Schedule', needToken: 'Sign in to ParkSnow.',
     loadingContent: 'Loading content…', upload: 'Upload media', drop: 'Drop videos or images here',
     search: 'Search by name', all: 'All formats', images: 'Images', videos: 'Videos',
     title: 'Name', enabled: 'Active', from: 'Valid from', until: 'Valid until',
@@ -240,7 +240,7 @@ export function mountContent(root, { request, uploadRequest, language }) {
     picker.disabled = Boolean(uploadInfo);
     picker.addEventListener('change', () => upload([...picker.files]));
     picker.hidden = true;
-    const uploadButton = button('+ ' + t('upload'), () => picker.click(), '');
+    const uploadButton = button('+ ' + t('addContent'), () => picker.click(), '');
     uploadButton.disabled = Boolean(uploadInfo);
     drop.append(uploadButton, el('span', t('drop')), picker);
     drop.addEventListener('dragover', event => {
@@ -275,7 +275,17 @@ export function mountContent(root, { request, uploadRequest, language }) {
       for (const [enabled, title] of [[true, 'activeMedia'], [false, 'inactiveMedia']]) {
         const section = el('section', '', 'media-section');
         const entries = shown.filter(item => item.enabled === enabled);
-        section.append(el('h2', `${t(title)} · ${entries.length}`));
+        const summary = el('header', '', 'media-section-heading');
+        summary.append(el('h2', t(title)), el('span', `${t('countMedia')}: ${entries.length}`));
+        section.append(summary);
+        if (entries.length) {
+          const columns = el('div', '', 'media-columns');
+          columns.setAttribute('aria-hidden', 'true');
+          for (const key of ['title', 'availability', 'formatMedia', 'enabled', 'actionsMedia']) {
+            columns.append(el('span', t(key)));
+          }
+          section.append(columns);
+        }
         if (!entries.length) section.append(el('p', t('empty')));
         for (const item of entries) section.append(mediaCard(item));
         grid.append(section);
@@ -326,10 +336,10 @@ export function mountContent(root, { request, uploadRequest, language }) {
     }));
     const info = el('p', `${item.mimeType} · ${new Intl.NumberFormat(language()).format(item.bytes)} B`, 'media-info');
     const details = el('div', '', 'media-details');
-    details.append(el('strong', item.title), info);
+    details.append(preview, el('strong', item.title), info);
     const availability = el('div', '', 'media-availability');
     const dates = [item.from, item.until].map(value => value || '…');
-    availability.append(el('span', t('availability')), el('span', item.from || item.until ? dates.join(' → ') : t('always')));
+    availability.append(el('strong', item.from || item.until ? dates.join(' → ') : t('always')));
     const dialog = el('dialog', '', 'media-dialog');
     const heading = el('h2', t('editMedia'));
     heading.id = 'edit-' + item.id;
@@ -352,8 +362,9 @@ export function mountContent(root, { request, uploadRequest, language }) {
     toggle.setAttribute('aria-checked', String(item.enabled));
     toggle.setAttribute('aria-label', `${t('enabled')} · ${item.title}`);
     const actions = el('div', '', 'actions media-actions');
-    actions.append(toggle, button(t('editMedia'), () => dialog.showModal()));
-    card.append(preview, details, availability, actions, dialog);
+    actions.append(button(t('editMedia'), () => dialog.showModal()));
+    card.append(details, availability, el('span', item.mimeType.split('/').at(-1).toUpperCase(), 'media-format'),
+      toggle, actions, dialog);
     return card;
   }
 
@@ -504,7 +515,7 @@ export function mountContent(root, { request, uploadRequest, language }) {
     if (!tab) return;
     for (const url of previewUrls) URL.revokeObjectURL(url);
     previewUrls = [];
-    const heading = el('h1', t(tab));
+    const heading = el('h1', t(tab === 'media' ? 'playbackOverview' : tab));
     const notice = el('p', message, `content-message${messageIsError ? ' error' : ''}`);
     notice.setAttribute('role', 'status');
     root.replaceChildren(heading, notice);
