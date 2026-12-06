@@ -11,6 +11,6 @@
     <string name="media_picker_unavailable">Zariadenie nemá kompatibilný výber súborov.</string>
     <string name="media_image_seconds">Dĺžka obrázka v sekundách (1–300)</string>
     <string name="media_play">Prehrať offline</string>
-    <string name="media_empty">Lokálna knižnica je prázdna. Stlačte Späť a importujte médiá.</string>
+    <string name="media_empty">V aktuálnom programe nie je aktívny obsah. Stlačte Späť.</string>
     <string name="media_playback_failed">Médiá sa nepodarilo prehrať. Stlačte Späť.</string>
 </resources>

@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONObject
 import sk.parksnow.signage.MainActivity
 import sk.parksnow.signage.R
+import sk.parksnow.signage.content.ContentRepository
+import sk.parksnow.signage.media.LocalMediaStore
 
 internal sealed interface LocalServerState {
     data object Stopped : LocalServerState
@@ -64,6 +66,7 @@ class LocalServerService : Service() {
                 "/" to readAdminAsset("index.html", "text/html"),
                 "/assets/admin.css" to readAdminAsset("admin.css", "text/css"),
                 "/assets/admin.js" to readAdminAsset("admin.js", "text/javascript"),
+                "/assets/content.js" to readAdminAsset("content.js", "text/javascript"),
             )
         } catch (error: IOException) {
             Log.e(TAG, "Cannot load bundled administration", error)
@@ -71,7 +74,8 @@ class LocalServerService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        val listener = LocalApiServer(port, token, adminAssets) {
+        val content = ContentApi(ContentRepository(this), LocalMediaStore(this))
+        val listener = LocalApiServer(port, token, adminAssets, content) {
             JSONObject()
                 .put("service", "parksnow-signage")
                 .put("version", appVersion)

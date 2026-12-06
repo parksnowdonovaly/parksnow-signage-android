@@ -24,13 +24,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.core.content.edit
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import java.io.IOException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import sk.parksnow.signage.R
 import sk.parksnow.signage.player.OfflinePlayerActivity
 
 @Composable
-internal fun LocalMediaControls() {
+internal fun LocalMediaControls(lifecycle: Lifecycle) {
     val context = LocalContext.current
     val store = remember(context) { LocalMediaStore(context.applicationContext) }
     val preferences = remember(context) { context.getSharedPreferences("offline-player", Context.MODE_PRIVATE) }
@@ -43,7 +46,14 @@ internal fun LocalMediaControls() {
     }
     val seconds = duration.toIntOrNull()?.takeIf { it in 1..300 }
 
-    LaunchedEffect(store) { mediaCount = store.list().size }
+    LaunchedEffect(store, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                mediaCount = store.list().size
+                delay(2_000)
+            }
+        }
+    }
 
     fun importMedia(sources: suspend () -> List<Uri>, showEmptyInbox: Boolean = false) {
         importing = true

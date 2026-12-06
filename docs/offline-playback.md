@@ -17,7 +17,7 @@ Inbox sa spracuje podľa názvu súboru. Vyčistite ho ručne až po úspešnom 
 - Import kopíruje súbor po častiach do dočasného súboru. Po kontrole formátu ho atomicky premenuje v rovnakom adresári. Pred importom a počas kopírovania sleduje limit knižnice 16 GiB a rezervu voľného miesta 2 GiB. Obrázky majú limit 12 megapixelov a 32 MiB.
 - Interné kópie sú mimo systémovej zálohy aplikácie. Nedokončené importy sa nepridajú do prehrávania a pri nasledujúcom importe sa odstránia.
 - Media3 číta výhradne lokálne súbory. Používa jeden playlist ExoPlayera, prednačítavanie nasledujúcej položky a celoobrazovkový výstup cez `SurfaceView`. Plynulosť prechodov a dekódovanie H.264/H.265 závisia aj od dekodéra zariadenia. [Výstupné plochy Media3](https://developer.android.com/media/media3/ui/surface)
-- Trvanie obrázka sa nastavuje spoločne pre spustený cyklus. Samostatné playlisty, trvanie na položku, správa knižnice cez web a konfigurovateľný limit úložiska patria do ďalších etáp.
+- V základnom cykle sa trvanie obrázka nastavuje spoločne. Webová správa podporuje [playlisty, trvanie na položku a časové pravidlá](media-program.md).
 
 ## Overenie etapy
 

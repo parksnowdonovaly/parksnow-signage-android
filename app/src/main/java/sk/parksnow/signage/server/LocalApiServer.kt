@@ -7,6 +7,7 @@ internal class LocalApiServer(
     port: Int,
     token: String,
     private val adminAssets: Map<String, AdminAsset> = emptyMap(),
+    private val contentApi: ContentApi? = null,
     private val status: () -> String,
 ) : NanoHTTPD(port) {
     private val authorization = "Bearer $token".toByteArray(Charsets.UTF_8)
@@ -31,6 +32,7 @@ internal class LocalApiServer(
             return json(Response.Status.UNAUTHORIZED, """{"error":"unauthorized"}""")
                 .apply { addHeader("WWW-Authenticate", "Bearer") }
         }
+        contentApi?.serve(session)?.let { return it }
         if (session.uri !in routes) {
             return json(Response.Status.NOT_FOUND, """{"error":"not_found"}""")
         }
@@ -75,7 +77,7 @@ internal class LocalApiServer(
 
     private companion object {
         const val ADMIN_POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; " +
-            "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+            "connect-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
         const val MAX_CONNECTIONS = 16
         val routes = setOf("/api/v1/health", "/api/v1/status")
     }

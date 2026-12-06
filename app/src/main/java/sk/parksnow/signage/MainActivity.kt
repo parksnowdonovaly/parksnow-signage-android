@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
                             Text("Opustiť ParkSnow")
                         }
                         SwitchTestControls()
-                        LocalMediaControls()
+                        LocalMediaControls(lifecycle)
                         LocalServerControls()
                     }
                 }

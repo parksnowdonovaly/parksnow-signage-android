@@ -11,6 +11,6 @@
     <string name="media_picker_unavailable">This device has no compatible document picker.</string>
     <string name="media_image_seconds">Image duration in seconds (1–300)</string>
     <string name="media_play">Play offline</string>
-    <string name="media_empty">The local library is empty. Press Back to import media.</string>
+    <string name="media_empty">No active content in the current program. Press Back to return.</string>
     <string name="media_playback_failed">These media files could not be played. Press Back to return.</string>
 </resources>

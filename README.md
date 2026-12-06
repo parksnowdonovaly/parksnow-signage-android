@@ -19,7 +19,7 @@ Debug APK sa vytvorí v `app/build/outputs/apk/debug/app-debug.apk`. Minimálne 
 2. **Lokálny server** — služba a autentifikované čítanie stavu. [Použitie a dokumentácia REST API](docs/local-api.md)
 3. **Prehrávač a úložisko** — Media3, lokálny import a celoobrazovková slučka. [Použitie prehrávača](docs/offline-playback.md)
 4. **Webová administrácia** — responzívny prehľad lokálneho stavu s dočasným tokenom, slovenčinou, angličtinou a voľbou vzhľadu. [Použitie](docs/local-api.md#webová-administrácia)
-5. **Playlisty a harmonogramy** — atomické zmeny, plánovanie a platnosť obsahu.
+5. **Médiá, playlisty a harmonogramy** — webový import, knižnica, zmena poradia a plánovanie obsahu. [Použitie a API](docs/media-program.md)
 6. **Prístupy** — prvotné nastavenie, roly, relácie, obmedzenie pokusov a kontrola vstupov.
 7. **Philips** — príkazy podľa dokumentácie pre konkrétny model a overenie na obrazovke.
 8. **Striedanie** — až po overení oboch smerov a spoľahlivého zisťovania stavu.

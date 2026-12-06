@@ -1,3 +1,5 @@
+import { contentText, mountContent } from '/assets/content.js';
+
 const messages = {
   sk: {
     overview: 'Prehľad', connection: 'Pripojenie', language: 'Jazyk', appearance: 'Vzhľad',
@@ -36,13 +38,60 @@ const preferences = {
 };
 let language = preferences.get('parksnow-language') === 'en' ? 'en' : 'sk';
 let token = '';
+let authenticated = false;
 let currentRequest;
 let retry;
 let state = 'idle';
 let errorKey;
 let snapshot;
 let checkedAt;
-const t = key => messages[language][key];
+const t = key => messages[language][key] ?? contentText(language, key);
+const contentTabs = new Set(['media', 'playlists', 'schedule']);
+const content = mountContent(element('content-view'), { request, uploadRequest, language: () => language });
+
+async function request(path, method = 'GET', data, binary = false) {
+  const credential = token;
+  const response = await fetch('/api/v1' + path, {
+    method,
+    headers: {
+      Authorization: `Bearer ${credential}`,
+      ...(data === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
+    body: data === undefined ? undefined : JSON.stringify(data),
+    cache: 'no-store',
+    credentials: 'omit',
+    signal: AbortSignal.timeout(10000),
+  });
+  if (response.status === 401) {
+    if (token === credential) clearConnection('rejected');
+    throw new Error('unauthorized');
+  }
+  if (!response.ok) throw new Error((await response.json()).error ?? 'unavailable');
+  return binary ? response : response.json();
+}
+
+function uploadRequest(file, onProgress) {
+  const credential = token;
+  const xhr = new XMLHttpRequest();
+  const promise = new Promise((resolve, reject) => {
+    xhr.open('POST', '/api/v1/media');
+    xhr.setRequestHeader('Authorization', `Bearer ${credential}`);
+    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+    xhr.setRequestHeader('X-Media-Name', encodeURIComponent(file.name));
+    xhr.responseType = 'json';
+    xhr.upload.onprogress = event => {
+      if (event.lengthComputable) onProgress(100 * event.loaded / event.total);
+    };
+    xhr.onload = () => {
+      if (xhr.status === 401 && token === credential) clearConnection('rejected');
+      if (xhr.status === 201) resolve(xhr.response);
+      else reject(new Error(xhr.response?.error ?? 'unavailable'));
+    };
+    xhr.onerror = xhr.onabort = () => reject(new Error('unavailable'));
+    xhr.send(file);
+  });
+  return { promise, abort: () => xhr.abort() };
+}
 
 function render() {
   document.documentElement.lang = language;
@@ -59,6 +108,7 @@ function render() {
   element('port').textContent = snapshot?.port ?? '—';
   element('uptime').textContent = snapshot ? formatUptime(snapshot.uptimeSeconds) : '—';
   element('updated').hidden = !checkedAt;
+  updateNavigation();
   element('updated').textContent = checkedAt ? `${t('checked')} ${checkedAt.toLocaleTimeString(language)}` : '';
 }
 
@@ -74,6 +124,8 @@ function clearConnection(nextError) {
   currentRequest = undefined;
   clearTimeout(retry);
   token = '';
+  authenticated = false;
+  if (location.hash !== '#connection') location.hash = 'connection';
   snapshot = undefined;
   checkedAt = undefined;
   state = nextError ? 'error' : 'idle';
@@ -109,6 +161,7 @@ async function refresh() {
       throw new Error('Invalid status response');
     }
     snapshot = data;
+    authenticated = true;
     checkedAt = new Date();
     state = 'online';
     errorKey = undefined;
@@ -135,7 +188,13 @@ function applyTheme(theme) {
 }
 
 function updateNavigation() {
-  const section = location.hash === '#connection' ? '#connection' : '#overview';
+  const view = location.hash.slice(1);
+  const expanded = contentTabs.has(view);
+  const section = expanded || view === 'connection' ? location.hash : '#overview';
+  element('overview').hidden = expanded || view === 'connection';
+  element('connection').hidden = expanded;
+  element('content-view').hidden = !expanded;
+  content.show(expanded ? view : '', authenticated);
   for (const link of document.querySelectorAll('.nav-link')) {
     if (link.hash === section) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');

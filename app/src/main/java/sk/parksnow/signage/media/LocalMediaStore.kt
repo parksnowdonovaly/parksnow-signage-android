@@ -6,7 +6,9 @@ import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
+import java.io.EOFException
 import java.io.File
+import java.io.InputStream
 import java.io.FileOutputStream
 import java.io.IOException
 import java.util.Locale
@@ -28,6 +30,8 @@ internal class LocalMediaStore(context: Context) {
 
     suspend fun list(): List<LocalMedia> = withContext(Dispatchers.IO) { readMedia() }
 
+    fun listNow(): List<LocalMedia> = readMedia()
+
     suspend fun inboxFiles(): List<Uri> = withContext(Dispatchers.IO) {
         appContext.getExternalFilesDir("inbox")?.listFiles().orEmpty()
             .filter { it.isFile && !it.isHidden && it.extension.lowercase(Locale.ROOT) in INBOX_EXTENSIONS }
@@ -36,34 +40,46 @@ internal class LocalMediaStore(context: Context) {
     }
 
     suspend fun import(uri: Uri): LocalMedia = withContext(Dispatchers.IO) {
+        val size = sourceSize(uri)
+        val input = resolver.openInputStream(uri) ?: throw IOException("Media stream unavailable")
+        input.use { importStream(it, size, bounded = false) }
+    }
+
+    suspend fun importUpload(input: InputStream, length: Long): LocalMedia =
+        importStream(input, length, bounded = true)
+
+    private suspend fun importStream(
+        input: InputStream,
+        knownSize: Long?,
+        bounded: Boolean,
+    ): LocalMedia = withContext(Dispatchers.IO) {
+        val exactLength = if (bounded) checkNotNull(knownSize) else null
         importLock.withLock {
             if (!directory.mkdirs() && !directory.isDirectory) throw IOException("Media directory unavailable")
             directory.listFiles { file -> file.name.endsWith(".part") }?.forEach { it.delete() }
             val media = readMedia()
             val used = media.sumOf { it.file.length() }
-            val knownSize = sourceSize(uri)
             checkCapacity(knownSize ?: 1L, used)
 
             val temporary = File.createTempFile("import-", ".part", directory)
             try {
                 var written = 0L
-                val source = resolver.openInputStream(uri) ?: throw IOException("Media stream unavailable")
-                source.use { input ->
-                    FileOutputStream(temporary).use { output ->
-                        val buffer = ByteArray(256 * 1024)
-                        while (true) {
-                            ensureActive()
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            checkCapacity(count.toLong(), used + written)
-                            output.write(buffer, 0, count)
-                            written += count
-                        }
-                        if (written == 0L || (knownSize != null && knownSize != written)) {
-                            throw IOException("Empty or incomplete media")
-                        }
-                        output.fd.sync()
+                FileOutputStream(temporary).use { output ->
+                    val buffer = ByteArray(256 * 1024)
+                    while (exactLength == null || written < exactLength) {
+                        ensureActive()
+                        val size = exactLength?.let { minOf(buffer.size.toLong(), it - written).toInt() }
+                            ?: buffer.size
+                        val count = input.read(buffer, 0, size)
+                        if (count < 0) break
+                        checkCapacity(count.toLong(), used + written)
+                        output.write(buffer, 0, count)
+                        written += count
                     }
+                    if (written == 0L || (knownSize != null && knownSize != written)) {
+                        throw EOFException("Empty or incomplete media")
+                    }
+                    output.fd.sync()
                 }
                 val format = inspect(temporary) ?: throw InvalidMediaException()
                 ensureActive()

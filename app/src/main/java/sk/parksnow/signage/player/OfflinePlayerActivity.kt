@@ -23,11 +23,15 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
+import java.io.IOException
+import java.time.ZonedDateTime
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import sk.parksnow.signage.R
-import sk.parksnow.signage.media.LocalMedia
-import sk.parksnow.signage.media.LocalMediaStore
+import sk.parksnow.signage.content.ContentRepository
+import sk.parksnow.signage.content.PlaybackEntry
 
 @OptIn(UnstableApi::class)
 class OfflinePlayerActivity : ComponentActivity() {
@@ -38,6 +42,8 @@ class OfflinePlayerActivity : ComponentActivity() {
     private var resumed = false
     private var resumeId: String? = null
     private var resumePositionMs = 0L
+    private var applied: List<PlaybackEntry>? = null
+    private var desired: List<PlaybackEntry> = emptyList()
     private val failedIds = mutableSetOf<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,12 +60,21 @@ class OfflinePlayerActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         loading = lifecycleScope.launch {
-            val media = LocalMediaStore(applicationContext).list()
-            val available = media.filterNot { it.file.name in failedIds }
-            when {
-                media.isEmpty() -> showMessage(R.string.media_empty)
-                available.isEmpty() -> showMessage(R.string.media_playback_failed)
-                else -> startPlayer(available)
+            val repository = ContentRepository(applicationContext)
+            val seconds = intent.getIntExtra(IMAGE_DURATION_SECONDS, 8).coerceIn(1, 300)
+            while (isActive) {
+                val entries = try {
+                    repository.playback(ZonedDateTime.now(), seconds)
+                } catch (error: IOException) {
+                    Log.w(TAG, "Cannot read playback program", error)
+                    delay(PROGRAM_POLL_MS)
+                    continue
+                }
+                desired = entries
+                if (desired != applied && (player == null || player?.mediaItemCount == 0)) {
+                    applyProgram(restorePosition = applied == null)
+                }
+                delay(PROGRAM_POLL_MS)
             }
         }
     }
@@ -86,6 +101,7 @@ class OfflinePlayerActivity : ComponentActivity() {
         playerView.player = null
         player?.release()
         player = null
+        applied = null
         super.onStop()
     }
 
@@ -96,18 +112,32 @@ class OfflinePlayerActivity : ComponentActivity() {
         super.onSaveInstanceState(outState)
     }
 
-    private fun startPlayer(media: List<LocalMedia>) {
+    private fun applyProgram(restorePosition: Boolean = false) {
+        applied = desired
+        val available = desired.filterNot { it.media.file.name in failedIds }
+        if (available.isEmpty()) {
+            player?.clearMediaItems()
+            showMessage(if (desired.isEmpty()) R.string.media_empty else R.string.media_playback_failed)
+            return
+        }
         emptyView.visibility = View.GONE
-        val imageDurationMs = intent.getIntExtra(IMAGE_DURATION_SECONDS, 8).coerceIn(1, 300) * 1000L
-        val items = media.map { entry ->
+        val items = available.map { entry ->
+            val media = entry.media
             MediaItem.Builder()
-                .setMediaId(entry.file.name)
-                .setUri(Uri.fromFile(entry.file))
-                .setMimeType(entry.mimeType)
-                .apply { if (entry.isImage) setImageDurationMs(imageDurationMs) }
+                .setMediaId(media.file.name)
+                .setUri(Uri.fromFile(media.file))
+                .setMimeType(media.mimeType)
+                .apply { if (media.isImage) setImageDurationMs(entry.seconds * 1000L) }
                 .build()
         }
-        val resumeIndex = items.indexOfFirst { it.mediaId == resumeId }
+        val resumeIndex = if (restorePosition) items.indexOfFirst { it.mediaId == resumeId } else -1
+        val exo = player ?: createPlayer()
+        exo.setMediaItems(items, resumeIndex.coerceAtLeast(0), if (resumeIndex < 0) 0L else resumePositionMs)
+        exo.playWhenReady = resumed
+        exo.prepare()
+    }
+
+    private fun createPlayer(): ExoPlayer {
         val renderers = DefaultRenderersFactory(this).setEnableDecoderFallback(true)
         val localSource = DefaultMediaSourceFactory(DataSource.Factory { FileDataSource() })
         val exo = ExoPlayer.Builder(this, renderers, localSource).build()
@@ -118,6 +148,13 @@ class OfflinePlayerActivity : ComponentActivity() {
         exo.addListener(object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 mediaItem?.localConfiguration?.mimeType?.let { Log.d(TAG, "item=$it reason=$reason") }
+                if (desired != applied && (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
+                        reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)
+                ) {
+                    playerView.post {
+                        if (player === exo && desired != applied) applyProgram()
+                    }
+                }
             }
 
             override fun onRenderedFirstFrame() {
@@ -140,9 +177,7 @@ class OfflinePlayerActivity : ComponentActivity() {
             }
         })
         playerView.player = exo
-        exo.setMediaItems(items, resumeIndex.coerceAtLeast(0), if (resumeIndex < 0) 0L else resumePositionMs)
-        exo.playWhenReady = resumed
-        exo.prepare()
+        return exo
     }
 
     private fun capturePosition() {
@@ -160,6 +195,7 @@ class OfflinePlayerActivity : ComponentActivity() {
         const val IMAGE_DURATION_SECONDS = "sk.parksnow.signage.extra.IMAGE_DURATION_SECONDS"
         private const val STATE_MEDIA_ID = "mediaId"
         private const val STATE_POSITION_MS = "mediaPositionMs"
+        private const val PROGRAM_POLL_MS = 2_000L
         private const val TAG = "ParkSnowPlayback"
     }
 }

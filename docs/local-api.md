@@ -10,6 +10,8 @@ Otvorte adresu zobrazenú v aplikácii, napríklad `http://192.168.4.54:8090/`. 
 
 HTML, CSS a JavaScript sú súčasťou APK a načítavajú sa z rovnakého servera ako REST API. Verejne prístupná je prihlasovacia stránka s jej statickými súbormi. Stav zariadenia vyžaduje token.
 
+Správu médií, playlistov a harmonogramov opisuje [dokumentácia obsahu](media-program.md).
+
 ## Prístup k REST API
 
 Na zariadení zvoľte **Zobraziť token API** a token použite v hlavičke `Authorization: Bearer …`. Token je náhodný, existuje v pamäti počas behu služby a zmení sa pri každom jej spustení. API povolí čítanie iba s týmto tokenom. Odpovede zakazujú ukladanie do vyrovnávacej pamäte. Server počúva na sieťových rozhraniach zariadenia. Používajte ho iba v dôveryhodnej LAN alebo cez existujúcu VPN s prístupom k zariadeniu. HTTP obsah ani token nešifruje. Port nezverejňujte smerom do internetu.
