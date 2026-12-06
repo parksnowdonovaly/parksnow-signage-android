@@ -59,7 +59,19 @@ class LocalServerService : Service() {
         }
         val appVersion = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
         val startedAt = SystemClock.elapsedRealtime()
-        val listener = LocalApiServer(port, token) {
+        val adminAssets = try {
+            mapOf(
+                "/" to readAdminAsset("index.html", "text/html"),
+                "/assets/admin.css" to readAdminAsset("admin.css", "text/css"),
+                "/assets/admin.js" to readAdminAsset("admin.js", "text/javascript"),
+            )
+        } catch (error: IOException) {
+            Log.e(TAG, "Cannot load bundled administration", error)
+            mutableState.value = LocalServerState.Error(port)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        val listener = LocalApiServer(port, token, adminAssets) {
             JSONObject()
                 .put("service", "parksnow-signage")
                 .put("version", appVersion)
@@ -89,6 +101,11 @@ class LocalServerService : Service() {
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
+
+    private fun readAdminAsset(name: String, mime: String): AdminAsset =
+        assets.open("admin/$name").bufferedReader(Charsets.UTF_8).use {
+            AdminAsset("$mime; charset=utf-8", it.readText())
+        }
 
     private fun notification(port: Int): Notification {
         val manager = getSystemService(NotificationManager::class.java)

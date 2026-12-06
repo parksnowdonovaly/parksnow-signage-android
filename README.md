@@ -18,7 +18,7 @@ Debug APK sa vytvorí v `app/build/outputs/apk/debug/app-debug.apk`. Minimálne 
 1. **Android TV a prepínanie** — spustenie z TV launchera, ručné odovzdanie obrazovky a debug skúška obmedzení Androidu. [Testovací postup](docs/switch-probe.md)
 2. **Lokálny server** — služba a autentifikované čítanie stavu. [Použitie a dokumentácia REST API](docs/local-api.md)
 3. **Prehrávač a úložisko** — Media3, lokálny import a celoobrazovková slučka. [Použitie prehrávača](docs/offline-playback.md)
-4. **Webová administrácia** — statický frontend zabalený do APK.
+4. **Webová administrácia** — responzívny prehľad lokálneho stavu s dočasným tokenom, slovenčinou, angličtinou a voľbou vzhľadu. [Použitie](docs/local-api.md#webová-administrácia)
 5. **Playlisty a harmonogramy** — atomické zmeny, plánovanie a platnosť obsahu.
 6. **Prístupy** — prvotné nastavenie, roly, relácie, obmedzenie pokusov a kontrola vstupov.
 7. **Philips** — príkazy podľa dokumentácie pre konkrétny model a overenie na obrazovke.
@@ -26,6 +26,6 @@ Debug APK sa vytvorí v `app/build/outputs/apk/debug/app-debug.apk`. Minimálne 
 9. **Aktualizácie** — podpísané APK, kontrola integrity, záloha a systémové potvrdenie.
 10. **Diagnostika a záťažové testy** — export, rotácia logov a skúška dlhodobej prevádzky.
 
-Architektúra počíta s oddelením Android prehrávača, úložiska a plánovania od HTTP adaptéra a webového rozhrania. Ovládanie obrazovky a aktualizácie budú samostatné adaptéry. V prvej etape je ovládanie popredia izolované v debug source sete. Lokálnu službu a rozhranie HTTP obsahuje balík `server`. Prehrávanie a lokálny import sú oddelené v balíkoch `player` a `media`. Webová administrácia a produkčné adaptéry sú ďalšie etapy.
+Architektúra počíta s oddelením Android prehrávača, úložiska a plánovania od HTTP adaptéra a webového rozhrania. Ovládanie obrazovky a aktualizácie budú samostatné adaptéry. V prvej etape je ovládanie popredia izolované v debug source sete. Lokálnu službu a rozhranie HTTP obsahuje balík `server`. Prehrávanie a lokálny import sú oddelené v balíkoch `player` a `media`. Webová administrácia je zabalená v `app/src/main/assets/admin`. Produkčné adaptéry sú ďalšie etapy.
 
 [MIT licencia](LICENSE)

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ParkSnow Signage</title>
+  <link rel="stylesheet" href="/assets/admin.css">
+  <script type="module" src="/assets/admin.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="ParkSnow Signage"><span class="mark" aria-hidden="true"></span><span>ParkSnow <small>Signage</small></span></a>
+      <nav aria-label="ParkSnow">
+        <a class="nav-link" href="#overview" aria-current="page" data-i18n="overview">Prehľad</a>
+        <a class="nav-link" href="#connection" data-i18n="connection">Pripojenie</a>
+      </nav>
+      <div class="preferences">
+        <label><span data-i18n="language">Jazyk</span>
+          <select id="language"><option value="sk">Slovenčina</option><option value="en">English</option></select>
+        </label>
+        <label><span data-i18n="appearance">Vzhľad</span>
+          <select id="theme"><option value="system" data-i18n="system">Systém</option><option value="light" data-i18n="light">Svetlý</option><option value="dark" data-i18n="dark">Tmavý</option></select>
+        </label>
+      </div>
+    </aside>
+    <main>
+      <header class="topbar"><span data-i18n="device">Lokálne zariadenie</span><span class="status" id="status" data-state="idle" role="status">Odpojené</span></header>
+      <div class="content">
+        <section id="overview" aria-labelledby="overview-title">
+          <div class="section-head">
+            <div><h1 id="overview-title" data-i18n="overview">Prehľad</h1><p data-i18n="summary">Aktuálny stav lokálneho servera ParkSnow.</p></div>
+            <button type="button" class="secondary" id="refresh" disabled data-i18n="refresh">Obnoviť</button>
+          </div>
+          <dl class="metrics">
+            <div><dt data-i18n="version">Verzia aplikácie</dt><dd id="version">—</dd></div>
+            <div><dt data-i18n="port">Port HTTP</dt><dd id="port">—</dd></div>
+            <div><dt data-i18n="uptime">Doba behu servera</dt><dd id="uptime">—</dd></div>
+          </dl>
+          <p class="updated" id="updated" hidden></p>
+        </section>
+        <section class="panel" id="connection" aria-labelledby="connection-title">
+          <h2 id="connection-title" data-i18n="connection">Pripojenie</h2>
+          <p id="token-help" data-i18n="tokenHelp">V aplikácii ParkSnow vyberte Zobraziť token API a zadajte ho sem.</p>
+          <form id="connect">
+            <label for="token" data-i18n="token">Token API</label>
+            <div class="form-row">
+              <input id="token" type="password" maxlength="128" required autocomplete="off" spellcheck="false" aria-describedby="token-help">
+              <button id="submit" type="submit" data-i18n="connect">Pripojiť</button>
+            </div>
+          </form>
+          <button type="button" class="secondary" id="disconnect" hidden data-i18n="disconnect">Odpojiť</button>
+          <p class="error" id="error" role="alert" hidden></p>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

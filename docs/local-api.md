@@ -4,7 +4,13 @@ Na obrazovke ParkSnow vyberte **Spustiť lokálny server**. Predvolený port je 
 
 Na Androide 17 povoľte prístup k lokálnej sieti. Ak povolíte notifikácie, notifikácia umožní otvoriť ParkSnow alebo zastaviť server. Službu možno zastaviť aj tlačidlom v ParkSnow. Služba pokračuje pri prechode na plochu alebo do inej aplikácie. Po reštarte Androidu, vynútenom zastavení alebo ukončení procesu systémom ju spustite na obrazovke ParkSnow.
 
-## Prístup
+## Webová administrácia
+
+Otvorte adresu zobrazenú v aplikácii, napríklad `http://192.168.4.54:8090/`. Zadajte dočasný token z obrazovky ParkSnow. Prehľad zobrazuje stav spojenia, verziu APK, port a dobu behu služby. Po pripojení obnovuje stav každých 15 sekúnd. Jazyk a vzhľad sa ukladajú v prehliadači. Token zostáva v pamäti otvorenej stránky a po opätovnom načítaní ho treba zadať znova.
+
+HTML, CSS a JavaScript sú súčasťou APK a načítavajú sa z rovnakého servera ako REST API. Verejne prístupná je prihlasovacia stránka s jej statickými súbormi. Stav zariadenia vyžaduje token.
+
+## Prístup k REST API
 
 Na zariadení zvoľte **Zobraziť token API** a token použite v hlavičke `Authorization: Bearer …`. Token je náhodný, existuje v pamäti počas behu služby a zmení sa pri každom jej spustení. API povolí čítanie iba s týmto tokenom. Odpovede zakazujú ukladanie do vyrovnávacej pamäte. Server počúva na sieťových rozhraniach zariadenia. Používajte ho iba v dôveryhodnej LAN alebo cez existujúcu VPN s prístupom k zariadeniu. HTTP obsah ani token nešifruje. Port nezverejňujte smerom do internetu.
 
