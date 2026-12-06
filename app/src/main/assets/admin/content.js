@@ -73,6 +73,19 @@ const button = (text, action, className = 'secondary') => {
   return node;
 };
 
+function mediaIcon(control, name, iconOnly = false) {
+  const icon = document.getElementById('icon-' + name).content.cloneNode(true);
+  if (iconOnly) {
+    control.setAttribute('aria-label', control.textContent);
+    control.title = control.textContent;
+    control.replaceChildren(icon);
+  } else {
+    control.prepend(icon);
+  }
+  control.classList.add('with-icon');
+  return control;
+}
+
 function field(label, value, type, change) {
   const wrapper = el('label', label, 'field');
   const input = el('input');
@@ -240,7 +253,7 @@ export function mountContent(root, { request, uploadRequest, language }) {
     picker.disabled = Boolean(uploadInfo);
     picker.addEventListener('change', () => upload([...picker.files]));
     picker.hidden = true;
-    const uploadButton = button('+ ' + t('addContent'), () => picker.click(), '');
+    const uploadButton = mediaIcon(button(t('addContent'), () => picker.click(), ''), 'plus');
     uploadButton.disabled = Boolean(uploadInfo);
     drop.append(uploadButton, el('span', t('drop')), picker);
     drop.addEventListener('dragover', event => {
@@ -307,7 +320,7 @@ export function mountContent(root, { request, uploadRequest, language }) {
       field(t('from'), item.from, 'date', value => { editable.from = value; }),
       field(t('until'), item.until, 'date', value => { editable.until = value; }));
     const preview = el('div', '', 'preview');
-    preview.append(button(t('preview'), async event => {
+    preview.append(mediaIcon(button(t('preview'), async event => {
       const trigger = event.currentTarget;
       trigger.disabled = true;
       const nonce = loadId;
@@ -333,7 +346,7 @@ export function mountContent(root, { request, uploadRequest, language }) {
       } finally {
         trigger.disabled = false;
       }
-    }));
+    }), 'preview', true));
     const info = el('p', `${item.mimeType} · ${new Intl.NumberFormat(language()).format(item.bytes)} B`, 'media-info');
     const details = el('div', '', 'media-details');
     details.append(preview, el('strong', item.title), info);
@@ -362,7 +375,7 @@ export function mountContent(root, { request, uploadRequest, language }) {
     toggle.setAttribute('aria-checked', String(item.enabled));
     toggle.setAttribute('aria-label', `${t('enabled')} · ${item.title}`);
     const actions = el('div', '', 'actions media-actions');
-    actions.append(button(t('editMedia'), () => dialog.showModal()));
+    actions.append(mediaIcon(button(t('editMedia'), () => dialog.showModal()), 'edit', true));
     card.append(details, availability, el('span', item.mimeType.split('/').at(-1).toUpperCase(), 'media-format'),
       toggle, actions, dialog);
     return card;

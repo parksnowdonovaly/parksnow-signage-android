@@ -385,3 +385,8 @@ body.signed-out { color-scheme:dark; color:#edf7ff; background:#081d2b; }
   .sidebar-footer { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
   .theme-switch { padding-top:0; }
 }
+
+.ui-icon { width:1.15rem; height:1.15rem; display:block; flex:none; }
+.with-icon { display:inline-flex; align-items:center; justify-content:center; gap:7px; }
+.theme-options button { display:grid; place-items:center; }
+.media-row .preview button.with-icon { min-width:32px; }
