@@ -1,6 +1,6 @@
 const words = {
   sk: {
-    media: 'Médiá', playlists: 'Playlisty', schedule: 'Harmonogram', needToken: 'Prihláste sa do ParkSnow.',
+    activeMedia: 'Povolené médiá', inactiveMedia: 'Neaktívne médiá', media: 'Médiá', playlists: 'Playlisty', schedule: 'Harmonogram', needToken: 'Prihláste sa do ParkSnow.',
     loadingContent: 'Načítavam obsah…', upload: 'Nahrať médiá', drop: 'Presuňte sem videá alebo obrázky',
     search: 'Hľadať podľa názvu', all: 'Všetky formáty', images: 'Obrázky', videos: 'Videá',
     title: 'Názov', enabled: 'Aktívne', from: 'Platnosť od', until: 'Platnosť do',
@@ -27,7 +27,7 @@ const words = {
     unavailable: 'Požiadavka zlyhala. Skontrolujte spojenie a skúste znova.',
   },
   en: {
-    media: 'Media', playlists: 'Playlists', schedule: 'Schedule', needToken: 'Sign in to ParkSnow.',
+    activeMedia: 'Enabled media', inactiveMedia: 'Inactive media', media: 'Media', playlists: 'Playlists', schedule: 'Schedule', needToken: 'Sign in to ParkSnow.',
     loadingContent: 'Loading content…', upload: 'Upload media', drop: 'Drop videos or images here',
     search: 'Search by name', all: 'All formats', images: 'Images', videos: 'Videos',
     title: 'Name', enabled: 'Active', from: 'Valid from', until: 'Valid until',
@@ -271,8 +271,14 @@ export function mountContent(root, { request, uploadRequest, language }) {
       const names = search.toLocaleLowerCase(language());
       const shown = media.filter(item => (!type || item.mimeType.startsWith(type)) &&
         item.title.toLocaleLowerCase(language()).includes(names));
-      if (!shown.length) grid.append(el('p', t('empty')));
-      for (const item of shown) grid.append(mediaCard(item));
+      for (const [enabled, title] of [[true, 'activeMedia'], [false, 'inactiveMedia']]) {
+        const section = el('section', '', 'media-section');
+        const entries = shown.filter(item => item.enabled === enabled);
+        section.append(el('h2', `${t(title)} · ${entries.length}`));
+        if (!entries.length) section.append(el('p', t('empty')));
+        for (const item of entries) section.append(mediaCard(item));
+        grid.append(section);
+      }
     }
     filters.append(field(t('search'), search, 'search', value => { search = value; list(); }),
       select(t('media'), type, [['', t('all')], ['image/', t('images')], ['video/', t('videos')]],

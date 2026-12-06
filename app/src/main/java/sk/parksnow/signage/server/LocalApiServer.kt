@@ -22,7 +22,10 @@ internal class LocalApiServer(
                 return json(Response.Status.METHOD_NOT_ALLOWED, """{"error":"method_not_allowed"}""")
                     .apply { addHeader("Allow", "GET") }
             }
-            return response(Response.Status.OK, asset.mime, asset.content).apply {
+            return newFixedLengthResponse(Response.Status.OK, asset.mime, asset.content.inputStream(), asset.content.size.toLong()).apply {
+                closeConnection(true)
+                addHeader("Cache-Control", "no-store")
+                addHeader("X-Content-Type-Options", "nosniff")
                 addHeader("Content-Security-Policy", ADMIN_POLICY)
                 addHeader("Referrer-Policy", "no-referrer")
             }
@@ -84,10 +87,10 @@ internal class LocalApiServer(
 
     private companion object {
         const val ADMIN_POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; " +
-            "connect-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+            "connect-src 'self'; img-src 'self' blob:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
         const val MAX_CONNECTIONS = 16
         val routes = setOf("/api/v1/health", "/api/v1/status")
     }
 }
 
-internal data class AdminAsset(val mime: String, val content: String)
+internal data class AdminAsset(val mime: String, val content: ByteArray)

@@ -99,6 +99,7 @@ class LocalServerService : Service() {
         val startedAt = SystemClock.elapsedRealtime()
         val adminAssets = mapOf(
             "/" to readAdminAsset("index.html", "text/html"),
+            "/assets/space-grotesk.ttf" to readAdminAsset("space-grotesk.ttf", "font/ttf"),
             "/assets/admin.css" to readAdminAsset("admin.css", "text/css"),
             "/assets/admin.js" to readAdminAsset("admin.js", "text/javascript"),
             "/assets/content.js" to readAdminAsset("content.js", "text/javascript"),
@@ -155,8 +156,8 @@ class LocalServerService : Service() {
     }
 
     private fun readAdminAsset(name: String, mime: String): AdminAsset =
-        assets.open("admin/$name").bufferedReader(Charsets.UTF_8).use {
-            AdminAsset("$mime; charset=utf-8", it.readText())
+        assets.open("admin/$name").use {
+            AdminAsset(if (mime.startsWith("text/")) "$mime; charset=utf-8" else mime, it.readBytes())
         }
 
     private fun notification(port: Int): Notification {
