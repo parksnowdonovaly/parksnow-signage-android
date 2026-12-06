@@ -22,3 +22,9 @@ Inbox sa spracuje podľa názvu súboru. Vyčistite ho ručne až po úspešnom 
 ## Overenie etapy
 
 Na ARM64 Android TV emulátore (SDK 36, výstup 1080p) prešla slučka cez 4K zdroj H.264, PNG, zdroj H.265, JPEG a WebP až po opätovné vykreslenie prvého videa. Test prebiehal v režime lietadlo s vypnutou Wi-Fi a po odstránení zdrojových kópií z Inboxu. Overil sa aj návrat z plochy a obnovenie po uspatí obrazovky. Test na Philipse bude súčasťou záverečného overenia na hardvéri.
+
+## Hodiny ParkSnow
+
+Na zariadení zvoľte **Zobraziť hodiny**. Hodiny sa zobrazia aj v otvorenom prehrávači bez aktívneho obsahu. Čas a dátum používajú pásmo Europe/Bratislava. Obrazovka vychádza z pôvodnej šablóny ParkSnow pre Anthias a funguje bez siete. Táto integrácia nezahŕňa načítanie predpovede ani zaradenie hodín ako samostatnej položky playlistu.
+
+Súkromný build používa fotografiu © Marek Hajkovsky v `app/src/main/assets/clock/donovaly.jpg` a dodané písmo `app/src/main/assets/admin/Neulis-Bold.woff2`. Oba súbory ostávajú mimo Gitu. Zostavenie z verejných zdrojov používa tmavé pozadie a náhradné písmo, pokiaľ tieto súbory chýbajú.

@@ -117,6 +117,13 @@ internal fun LocalMediaControls(lifecycle: Lifecycle) {
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         isError = seconds == null,
     )
+    Button(onClick = {
+        context.startActivity(
+            Intent(context, OfflinePlayerActivity::class.java).putExtra(OfflinePlayerActivity.SHOW_CLOCK, true),
+        )
+    }) {
+        Text(stringResource(R.string.media_clock))
+    }
     Button(enabled = mediaCount > 0 && seconds != null && !importing, onClick = {
         val imageSeconds = seconds ?: return@Button
         preferences.edit { putInt("image-seconds", imageSeconds) }

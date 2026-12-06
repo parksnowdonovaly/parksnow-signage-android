@@ -13,4 +13,5 @@
     <string name="media_play">Play offline</string>
     <string name="media_empty">No active content in the current program. Press Back to return.</string>
     <string name="media_playback_failed">These media files could not be played. Press Back to return.</string>
+    <string name="media_clock">Show clock</string>
 </resources>

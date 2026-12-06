@@ -1,11 +1,14 @@
 package sk.parksnow.signage.player
 
+import android.annotation.SuppressLint
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
+import android.webkit.WebView
+import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.annotation.OptIn
 import androidx.core.view.WindowCompat
@@ -37,6 +40,7 @@ import sk.parksnow.signage.content.PlaybackEntry
 @OptIn(UnstableApi::class)
 class OfflinePlayerActivity : ComponentActivity() {
     private lateinit var playerView: PlayerView
+    private var clockView: WebView? = null
     private lateinit var emptyView: TextView
     private var player: ExoPlayer? = null
     private var loading: Job? = null
@@ -60,6 +64,10 @@ class OfflinePlayerActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        if (intent.getBooleanExtra(SHOW_CLOCK, false)) {
+            showClock()
+            return
+        }
         loading = lifecycleScope.launch {
             val repository = ContentRepository(applicationContext)
             val seconds = intent.getIntExtra(IMAGE_DURATION_SECONDS, 8).coerceIn(1, 300)
@@ -84,6 +92,7 @@ class OfflinePlayerActivity : ComponentActivity() {
         super.onResume()
         resumed = true
         player?.play()
+        clockView?.onResume()
         val insets = WindowCompat.getInsetsController(window, window.decorView)
         insets.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         insets.hide(WindowInsetsCompat.Type.systemBars())
@@ -97,6 +106,7 @@ class OfflinePlayerActivity : ComponentActivity() {
     override fun onPause() {
         resumed = false
         player?.pause()
+        clockView?.onPause()
         super.onPause()
     }
 
@@ -108,6 +118,7 @@ class OfflinePlayerActivity : ComponentActivity() {
         player?.release()
         player = null
         applied = null
+        hideClock()
         super.onStop()
     }
 
@@ -123,9 +134,10 @@ class OfflinePlayerActivity : ComponentActivity() {
         val available = desired.filterNot { it.media.file.name in failedIds }
         if (available.isEmpty()) {
             player?.clearMediaItems()
-            showMessage(if (desired.isEmpty()) R.string.media_empty else R.string.media_playback_failed)
+            if (desired.isEmpty()) showClock() else showMessage(R.string.media_playback_failed)
             return
         }
+        hideClock()
         emptyView.visibility = View.GONE
         val items = available.map { entry ->
             val media = entry.media
@@ -192,12 +204,39 @@ class OfflinePlayerActivity : ComponentActivity() {
         resumePositionMs = active.currentPosition
     }
 
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun showClock() {
+        if (clockView != null) return
+        emptyView.visibility = View.GONE
+        playerView.visibility = View.GONE
+        val root = findViewById<FrameLayout>(R.id.offline_root)
+        val view = WebView(this).apply {
+            settings.javaScriptEnabled = true
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            settings.blockNetworkLoads = true
+            setBackgroundColor(0xff071b2b.toInt())
+            loadUrl("file:///android_asset/clock/index.html")
+        }
+        root.addView(view, FrameLayout.LayoutParams(-1, -1))
+        clockView = view
+    }
+
+    private fun hideClock() {
+        val view = clockView ?: return
+        findViewById<FrameLayout>(R.id.offline_root).removeView(view)
+        view.destroy()
+        clockView = null
+        playerView.visibility = View.VISIBLE
+    }
+
     private fun showMessage(message: Int) {
         emptyView.setText(message)
         emptyView.visibility = View.VISIBLE
     }
 
     internal companion object {
+        const val SHOW_CLOCK = "sk.parksnow.signage.extra.SHOW_CLOCK"
         const val IMAGE_DURATION_SECONDS = "sk.parksnow.signage.extra.IMAGE_DURATION_SECONDS"
         private const val STATE_MEDIA_ID = "mediaId"
         private const val STATE_POSITION_MS = "mediaPositionMs"
