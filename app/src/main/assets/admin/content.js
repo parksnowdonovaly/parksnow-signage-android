@@ -1,6 +1,6 @@
 const words = {
   sk: {
-    activeMedia: 'Povolené médiá', inactiveMedia: 'Neaktívne médiá', media: 'Médiá', playlists: 'Playlisty', schedule: 'Harmonogram', needToken: 'Prihláste sa do ParkSnow.',
+    editMedia: 'Upraviť', cancelMedia: 'Zrušiť', availability: 'Platnosť', always: 'Bez obmedzenia', activeMedia: 'Povolené médiá', inactiveMedia: 'Neaktívne médiá', media: 'Médiá', playlists: 'Playlisty', schedule: 'Harmonogram', needToken: 'Prihláste sa do ParkSnow.',
     loadingContent: 'Načítavam obsah…', upload: 'Nahrať médiá', drop: 'Presuňte sem videá alebo obrázky',
     search: 'Hľadať podľa názvu', all: 'Všetky formáty', images: 'Obrázky', videos: 'Videá',
     title: 'Názov', enabled: 'Aktívne', from: 'Platnosť od', until: 'Platnosť do',
@@ -27,7 +27,7 @@ const words = {
     unavailable: 'Požiadavka zlyhala. Skontrolujte spojenie a skúste znova.',
   },
   en: {
-    activeMedia: 'Enabled media', inactiveMedia: 'Inactive media', media: 'Media', playlists: 'Playlists', schedule: 'Schedule', needToken: 'Sign in to ParkSnow.',
+    editMedia: 'Edit', cancelMedia: 'Cancel', availability: 'Availability', always: 'Any date', activeMedia: 'Enabled media', inactiveMedia: 'Inactive media', media: 'Media', playlists: 'Playlists', schedule: 'Schedule', needToken: 'Sign in to ParkSnow.',
     loadingContent: 'Loading content…', upload: 'Upload media', drop: 'Drop videos or images here',
     search: 'Search by name', all: 'All formats', images: 'Images', videos: 'Videos',
     title: 'Name', enabled: 'Active', from: 'Valid from', until: 'Valid until',
@@ -232,16 +232,17 @@ export function mountContent(root, { request, uploadRequest, language }) {
 
   function mediaView() {
     const area = el('div', undefined, 'content-stack');
-    const drop = el('div', undefined, 'dropzone');
+    const drop = el('div', undefined, 'media-upload');
     const picker = el('input');
     picker.type = 'file';
     picker.accept = 'video/mp4,image/jpeg,image/png,image/webp,.mp4,.jpg,.jpeg,.png,.webp';
     picker.multiple = true;
     picker.disabled = Boolean(uploadInfo);
     picker.addEventListener('change', () => upload([...picker.files]));
-    const uploadLabel = el('label', t('upload'), 'field');
-    uploadLabel.append(picker);
-    drop.append(el('strong', t('drop')), uploadLabel);
+    picker.hidden = true;
+    const uploadButton = button('+ ' + t('upload'), () => picker.click(), '');
+    uploadButton.disabled = Boolean(uploadInfo);
+    drop.append(uploadButton, el('span', t('drop')), picker);
     drop.addEventListener('dragover', event => {
       event.preventDefault();
       drop.classList.add('drag-over');
@@ -289,11 +290,10 @@ export function mountContent(root, { request, uploadRequest, language }) {
   }
 
   function mediaCard(item) {
-    const card = el('article', '', 'panel content-stack');
+    const card = el('article', '', 'media-row');
     const editable = { title: item.title, enabled: item.enabled, from: item.from, until: item.until };
     const fields = el('div', '', 'fields');
     fields.append(field(t('title'), item.title, 'text', value => { editable.title = value; }),
-      field(t('enabled'), item.enabled, 'checkbox', value => { editable.enabled = value; }),
       field(t('from'), item.from, 'date', value => { editable.from = value; }),
       field(t('until'), item.until, 'date', value => { editable.until = value; }));
     const preview = el('div', '', 'preview');
@@ -325,12 +325,35 @@ export function mountContent(root, { request, uploadRequest, language }) {
       }
     }));
     const info = el('p', `${item.mimeType} · ${new Intl.NumberFormat(language()).format(item.bytes)} B`, 'media-info');
-    const actions = el('div', '', 'actions');
-    actions.append(button(t('save'), async () => mutateMedia(item, 'PUT', editable)),
-      button(t('delete'), async () => {
-        if (window.confirm(t('deleteMedia'))) await mutateMedia(item, 'DELETE');
-      }, 'danger'));
-    card.append(preview, info, fields, actions);
+    const details = el('div', '', 'media-details');
+    details.append(el('strong', item.title), info);
+    const availability = el('div', '', 'media-availability');
+    const dates = [item.from, item.until].map(value => value || '…');
+    availability.append(el('span', t('availability')), el('span', item.from || item.until ? dates.join(' → ') : t('always')));
+    const dialog = el('dialog', '', 'media-dialog');
+    const heading = el('h2', t('editMedia'));
+    heading.id = 'edit-' + item.id;
+    dialog.setAttribute('aria-labelledby', heading.id);
+    const dialogActions = el('div', '', 'actions');
+    dialogActions.append(button(t('delete'), async () => {
+      if (window.confirm(t('deleteMedia'))) {
+        dialog.close();
+        await mutateMedia(item, 'DELETE');
+      }
+    }, 'danger'), button(t('cancelMedia'), () => dialog.close()),
+    button(t('save'), async () => {
+      dialog.close();
+      await mutateMedia(item, 'PUT', editable);
+    }, ''));
+    dialog.append(heading, fields, dialogActions);
+    const toggle = button(t('enabled'), () => mutateMedia(item, 'PUT', { ...editable, title: item.title,
+      from: item.from, until: item.until, enabled: !item.enabled }), 'media-toggle');
+    toggle.setAttribute('role', 'switch');
+    toggle.setAttribute('aria-checked', String(item.enabled));
+    toggle.setAttribute('aria-label', `${t('enabled')} · ${item.title}`);
+    const actions = el('div', '', 'actions media-actions');
+    actions.append(toggle, button(t('editMedia'), () => dialog.showModal()));
+    card.append(preview, details, availability, actions, dialog);
     return card;
   }
 
