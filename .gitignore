@@ -15,3 +15,6 @@
 local.properties
 /.idea/
 /.kotlin/
+
+# Locally supplied commercial brand font
+/app/src/main/assets/admin/Neulis-Bold.woff2

@@ -97,15 +97,20 @@ class LocalServerService : Service() {
         }
         val appVersion = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
         val startedAt = SystemClock.elapsedRealtime()
-        val adminAssets = mapOf(
+        val adminAssets = mutableMapOf(
             "/" to readAdminAsset("index.html", "text/html"),
             "/assets/space-grotesk.ttf" to readAdminAsset("space-grotesk.ttf", "font/ttf"),
+            "/assets/parksnow-logo.svg" to readAdminAsset("parksnow-logo.svg", "image/svg+xml"),
+            "/assets/parksnow-logo-dark.svg" to readAdminAsset("parksnow-logo-dark.svg", "image/svg+xml"),
             "/assets/admin.css" to readAdminAsset("admin.css", "text/css"),
             "/assets/admin.js" to readAdminAsset("admin.js", "text/javascript"),
             "/assets/content.js" to readAdminAsset("content.js", "text/javascript"),
             "/assets/accounts.js" to readAdminAsset("accounts.js", "text/javascript"),
             "/assets/display.js" to readAdminAsset("display.js", "text/javascript"),
         )
+        if (assets.list("admin")?.contains("Neulis-Bold.woff2") == true) {
+            adminAssets["/assets/Neulis-Bold.woff2"] = readAdminAsset("Neulis-Bold.woff2", "font/woff2")
+        }
         val auth = AuthApi(accounts, setupCode, ::clearSetupCode)
         val content = ContentApi(ContentRepository(this), LocalMediaStore(this))
         val listener = LocalApiServer(port, auth::authenticate, adminAssets, content, auth, DisplayApi(this)) {

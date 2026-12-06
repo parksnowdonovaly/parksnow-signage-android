@@ -236,3 +236,23 @@ button.danger { background:var(--surface); color:var(--bad); border-color:var(--
   .sidebar .preferences { grid-row:2; grid-column:1/-1; }
   .overview-banner { min-height:0; }
 }
+
+@font-face {
+  font-family: "Neulis Cursive";
+  src: url("/assets/Neulis-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+h1, h2 { font-family: "Neulis Cursive", "Space Grotesk", sans-serif; font-weight: 700; }
+.sidebar { background:var(--surface); color:var(--text); border-color:var(--line); }
+.sidebar .nav-link, .sidebar .preferences label, .brand small { color:var(--muted); }
+.sidebar .nav-link:hover, .sidebar .nav-link[aria-current] { background:var(--active); color:var(--accent); }
+.brand { align-items:flex-start; flex-direction:column; gap:4px; }
+.brand-logo { display:block; width:clamp(115px,16vw,160px); height:auto; }
+.brand-dark { display:none; }
+:root[data-theme="dark"] .brand-light { display:none; }
+:root[data-theme="dark"] .brand-dark { display:block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .brand-light { display:none; }
+  :root:not([data-theme]) .brand-dark { display:block; }
+}
