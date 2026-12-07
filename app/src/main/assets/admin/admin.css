@@ -426,3 +426,10 @@ body.signed-out { color-scheme:dark; color:#edf7ff; background:#081d2b; }
 @media (max-width:480px) { .notice-fields { grid-template-columns:minmax(0,1fr); } .notice-panel { padding:16px; } }
 .notice-panel [hidden] { display:none !important; }
 @media (max-width:760px) { .notice-row { grid-template-columns:minmax(0,1fr); justify-items:start; } }
+
+/* Shared attribution at the bottom of sign-in and administration pages. */
+.shell > main { display:flex; flex-direction:column; min-width:0; min-height:100vh; min-height:100dvh; }
+.shell > main > .content { width:100%; flex:1; margin:0 auto; align-content:start; }
+.author-footer { padding:16px 24px; text-align:center; color:var(--muted); font-size:.8rem; font-weight:400; }
+.signed-out .shell > main > .content { min-height:0; align-content:center; }
+.signed-out .author-footer { color:#aec3d1; }
