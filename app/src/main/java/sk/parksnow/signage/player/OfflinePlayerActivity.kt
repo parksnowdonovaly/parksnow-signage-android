@@ -32,6 +32,8 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import java.io.IOException
 import java.time.ZonedDateTime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -54,9 +56,10 @@ class OfflinePlayerActivity : ComponentActivity() {
     private var applied: List<PlaybackEntry>? = null
     private var desired: List<PlaybackEntry> = emptyList()
     private var activeNotice: Notice? = null
-    private var noticeUntil = 0L
-    private var completedItems = 0L
-    private val lastNoticeAt = mutableMapOf<String, Long>()
+    private val noticeRotation = NoticeRotation()
+    private var cachedNotices: List<Notice> = emptyList()
+    private var pausedAt: Long? = null
+    private var skipInterruptedItem = false
     private val failedIds = mutableSetOf<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -81,15 +84,34 @@ class OfflinePlayerActivity : ComponentActivity() {
             val repository = ContentRepository(applicationContext)
             val seconds = intent.getIntExtra(IMAGE_DURATION_SECONDS, 8).coerceIn(1, 300)
             while (isActive) {
+                if (!resumed) {
+                    delay(PROGRAM_POLL_MS)
+                    continue
+                }
+                cachedNotices = withContext(Dispatchers.IO) {
+                    try {
+                        notices.all()
+                    } catch (error: org.json.JSONException) {
+                        Log.w(TAG, "Cannot read announcements", error)
+                        cachedNotices
+                    } catch (error: java.time.DateTimeException) {
+                        Log.w(TAG, "Invalid announcement dates", error)
+                        cachedNotices
+                    } catch (error: IllegalArgumentException) {
+                        Log.w(TAG, "Invalid announcements", error)
+                        cachedNotices
+                    }
+                }
                 val entries = try {
                     repository.playback(ZonedDateTime.now(), seconds)
                 } catch (error: IOException) {
                     Log.w(TAG, "Cannot read playback program", error)
+                    updateNotice()
                     delay(PROGRAM_POLL_MS)
                     continue
                 }
                 desired = entries
-                updateNotice(notices, entries.isEmpty())
+                updateNotice()
                 if (activeNotice != null) {
                     delay(1_000)
                     continue
@@ -104,6 +126,8 @@ class OfflinePlayerActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        pausedAt?.let { noticeRotation.postpone(SystemClock.elapsedRealtime() - it) }
+        pausedAt = null
         resumed = true
         if (activeNotice == null) player?.play()
         clockView?.onResume()
@@ -118,6 +142,7 @@ class OfflinePlayerActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        pausedAt = SystemClock.elapsedRealtime()
         resumed = false
         player?.pause()
         clockView?.onPause()
@@ -133,6 +158,8 @@ class OfflinePlayerActivity : ComponentActivity() {
         player = null
         applied = null
         activeNotice = null
+        noticeRotation.stop()
+        skipInterruptedItem = false
         hideClock()
         super.onStop()
     }
@@ -180,16 +207,17 @@ class OfflinePlayerActivity : ComponentActivity() {
         exo.setAudioAttributes(AudioAttributes.DEFAULT, true)
         exo.addListener(object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {
-                    completedItems++
-                    updateNotice(Notices(applicationContext), noMedia = false)
-                }
                 mediaItem?.localConfiguration?.mimeType?.let { Log.d(TAG, "item=$it reason=$reason") }
-                if (desired != applied && (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
-                        reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
+                    reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
                 ) {
                     playerView.post {
-                        if (player === exo && activeNotice == null && desired != applied) applyProgram()
+                        if (player !== exo) return@post
+                        updateNotice(itemCompleted = true)
+                        if (activeNotice == null && desired != applied) {
+                            capturePosition()
+                            applyProgram(restorePosition = true)
+                        }
                     }
                 }
             }
@@ -223,40 +251,34 @@ class OfflinePlayerActivity : ComponentActivity() {
         resumePositionMs = active.currentPosition
     }
 
-    private fun updateNotice(store: Notices, noMedia: Boolean) {
-        val now = SystemClock.elapsedRealtime()
-        val entries = try {
-            store.all().filter { it.active(System.currentTimeMillis()) }
-        } catch (_: org.json.JSONException) {
-            emptyList()
-        } catch (_: IllegalArgumentException) {
-            emptyList()
-        }
-        val ordered = entries.sortedBy { Notice.categories.indexOf(it.category) }
-        val exclusive = ordered.filter { it.mode == "exclusive" }
-        val pool = exclusive.ifEmpty {
-            ordered.filter { it.mode == "interleave" && (noMedia || it.id == activeNotice?.id ||
-                completedItems - (lastNoticeAt[it.id] ?: 0L) >= it.every) }
-        }
-        val current = activeNotice
-        val currentIndex = pool.indexOfFirst { it.id == current?.id }
-        if (currentIndex >= 0 && now < noticeUntil) {
-            if (pool[currentIndex] != current) showNotice(pool[currentIndex])
-            return
-        }
-        val choices = if (!noMedia && exclusive.isEmpty() && currentIndex >= 0) {
-            pool.filterNot { it.id == current?.id }
-        } else pool
-        val next = choices.getOrNull(if (choices === pool && currentIndex >= 0) (currentIndex + 1) % pool.size else 0)
+    private fun updateNotice(itemCompleted: Boolean = false) {
+        if (!resumed) return
+        val hasMedia = desired.any { it.media.file.name !in failedIds }
+        val next = noticeRotation.next(
+            cachedNotices, System.currentTimeMillis(), SystemClock.elapsedRealtime(),
+            hasMedia, itemCompleted,
+        )
+        val previous = activeNotice
         if (next != null) {
-            lastNoticeAt[next.id] = completedItems
-            noticeUntil = now + next.seconds * 1000L
-            if (next != current) showNotice(next)
-        } else if (current != null) {
+            if (previous == null && next.mode == "exclusive" && !itemCompleted && player?.currentMediaItem != null) {
+                skipInterruptedItem = true
+            }
+            if (next != previous) {
+                Log.d(TAG, "Showing announcement id=${next.id} mode=${next.mode}")
+                showNotice(next)
+            }
+        } else if (previous != null) {
             activeNotice = null
             hideClock()
-            if (desired != applied || player == null) applyProgram()
-            else if (resumed) player?.play()
+            if (skipInterruptedItem) player?.seekToNextMediaItem()
+            skipInterruptedItem = false
+            if (desired != applied || player == null || !hasMedia) {
+                capturePosition()
+                applyProgram(restorePosition = true)
+            } else if (resumed) {
+                player?.play()
+            }
+            Log.d(TAG, "Announcement ended; resuming program")
         }
     }
 
@@ -323,6 +345,7 @@ class OfflinePlayerActivity : ComponentActivity() {
     }
 
     private fun showMessage(message: Int) {
+        hideClock()
         emptyView.setText(message)
         emptyView.visibility = View.VISIBLE
     }
@@ -332,7 +355,7 @@ class OfflinePlayerActivity : ComponentActivity() {
         const val IMAGE_DURATION_SECONDS = "sk.parksnow.signage.extra.IMAGE_DURATION_SECONDS"
         private const val STATE_MEDIA_ID = "mediaId"
         private const val STATE_POSITION_MS = "mediaPositionMs"
-        private const val PROGRAM_POLL_MS = 2_000L
+        private const val PROGRAM_POLL_MS = 1_000L
         private const val TAG = "ParkSnowPlayback"
     }
 }
