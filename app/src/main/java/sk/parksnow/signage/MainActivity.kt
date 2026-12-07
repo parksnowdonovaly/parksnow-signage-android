@@ -10,26 +10,21 @@ import android.util.Log
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import android.content.Context
+import android.content.res.Configuration
+import java.util.Locale
 import sk.parksnow.signage.display.DisplayActions
-import sk.parksnow.signage.display.DisplayControls
-import sk.parksnow.signage.media.LocalMediaControls
-import sk.parksnow.signage.server.LocalServerControls
+import sk.parksnow.signage.ui.TvSettingsScreen
 import sk.parksnow.signage.ui.theme.ParkSnowSignageTheme
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(base: Context) {
+        val language = base.getSharedPreferences("appearance", Context.MODE_PRIVATE).getString("language", "sk") ?: "sk"
+        val configuration = Configuration(base.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) }
+        super.attachBaseContext(base.createConfigurationContext(configuration))
+    }
+
+
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         startPlaybackAndServer()
     }
@@ -65,24 +60,16 @@ class MainActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContent {
             ParkSnowSignageTheme {
-                Surface(Modifier.fillMaxSize()) {
-                    Column(
-                        modifier = Modifier.verticalScroll(rememberScrollState()).padding(32.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text("ParkSnow Signage", style = MaterialTheme.typography.headlineLarge)
-                        Text("SOURCE → Custom", style = MaterialTheme.typography.bodyLarge)
-                        Button(onClick = { moveTaskToBack(true) }) {
-                            Text("Opustiť ParkSnow")
-                        }
-                        SwitchTestControls()
-                        LocalMediaControls(lifecycle)
-                        LocalServerControls()
-                        StartupControls()
-                        DisplayControls()
-                    }
-                }
+                TvSettingsScreen(
+                    lifecycle = lifecycle,
+                    language = getSharedPreferences("appearance", MODE_PRIVATE).getString("language", "sk") ?: "sk",
+                    onLanguage = { language ->
+                        getSharedPreferences("appearance", MODE_PRIVATE).edit().putString("language", language).apply()
+                        recreate()
+                    },
+                    onPlay = { startPlaybackAndServer() },
+                    onExit = { moveTaskToBack(true) },
+                )
             }
         }
         if (savedInstanceState == null && !intent.getBooleanExtra(Startup.SHOW_SETTINGS, false)) {

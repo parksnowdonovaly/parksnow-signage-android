@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="tv_overview">Overview</string>
+  <string name="tv_overview_help">Device status and access to content management.</string>
+  <string name="tv_playback">Playback</string>
+  <string name="tv_playback_help">Local media, images and clock.</string>
+  <string name="tv_server">Web administration</string>
+  <string name="tv_server_help">Connection, initial setup and certificate.</string>
+  <string name="tv_startup">Automatic startup</string>
+  <string name="tv_startup_help">Behavior after the device starts.</string>
+  <string name="tv_display">Display and QEX</string>
+  <string name="tv_display_help">Display control and return to QEX.</string>
+  <string name="tv_exit">Leave ParkSnow</string>
+  <string name="tv_play">Start playback</string>
+  <string name="tv_server_running">Server is running</string>
+  <string name="tv_server_stopped">Server is stopped</string>
+  <string name="tv_server_error">Server could not start</string>
+  <string name="tv_wait_network">Waiting for a network connection</string>
+  <string name="tv_server_manage">Connection settings</string>
+  <string name="tv_device">Device</string>
+  <string name="tv_qex_return">Return to QEX with the remote</string>
+  <string name="tv_boot_enabled">Start automatically when Android turns on</string>
+  <string name="tv_overlay_allowed">Permission to open playback automatically is granted.</string>
+  <string name="tv_overlay_help">Allow display over other apps to open playback automatically.</string>
+  <string name="tv_overlay_settings">Manage automatic opening permission</string>
+  <string name="tv_overlay_unavailable">This device does not offer a permission screen. Open the player using the ParkSnow icon.</string>
+</resources>

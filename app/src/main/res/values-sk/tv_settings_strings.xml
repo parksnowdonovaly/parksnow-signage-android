@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="tv_overview">Prehľad</string>
+  <string name="tv_overview_help">Stav zariadenia a prístup k správe obsahu.</string>
+  <string name="tv_playback">Prehrávanie</string>
+  <string name="tv_playback_help">Lokálne médiá, obrázky a hodiny.</string>
+  <string name="tv_server">Webová administrácia</string>
+  <string name="tv_server_help">Pripojenie, prvotné nastavenie a certifikát.</string>
+  <string name="tv_startup">Automatické spúšťanie</string>
+  <string name="tv_startup_help">Správanie po zapnutí obrazovky.</string>
+  <string name="tv_display">Obrazovka a QEX</string>
+  <string name="tv_display_help">Ovládanie obrazovky a návrat k QEX.</string>
+  <string name="tv_exit">Opustiť ParkSnow</string>
+  <string name="tv_play">Spustiť prehrávanie</string>
+  <string name="tv_server_running">Server je spustený</string>
+  <string name="tv_server_stopped">Server je zastavený</string>
+  <string name="tv_server_error">Server sa nepodarilo spustiť</string>
+  <string name="tv_wait_network">Čaká sa na pripojenie k sieti</string>
+  <string name="tv_server_manage">Nastavenia pripojenia</string>
+  <string name="tv_device">Zariadenie</string>
+  <string name="tv_qex_return">Návrat k QEX ovládačom</string>
+  <string name="tv_boot_enabled">Automaticky spustiť po zapnutí Androidu</string>
+  <string name="tv_overlay_allowed">Oprávnenie na automatické otvorenie prehrávača je povolené.</string>
+  <string name="tv_overlay_help">Pre automatické otvorenie prehrávača povoľte zobrazovanie cez iné aplikácie.</string>
+  <string name="tv_overlay_settings">Spravovať oprávnenie automatického otvorenia</string>
+  <string name="tv_overlay_unavailable">Toto zariadenie neposkytuje obrazovku oprávnenia. Prehrávač otvorte cez ikonu ParkSnow.</string>
+</resources>
