@@ -19,7 +19,15 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    testBuildType = "verification"
+
     buildTypes {
+        create("verification") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".verification"
+            versionNameSuffix = "-verification"
+            matchingFallbacks += "debug"
+        }
         release {
             optimization {
                 enable = true
@@ -27,6 +35,8 @@ android {
             }
         }
     }
+    sourceSets.getByName("verification").kotlin.srcDir("src/release/java")
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11

@@ -11,6 +11,8 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 ```
 
+Instrumentačné testy spúšťajte cez `./gradlew :app:connectedVerificationAndroidTest`. Používajú samostatný balík `sk.parksnow.signage.verification` a vlastné dáta. Bežná debug aplikácia má balík `sk.parksnow.signage`. Pri aktualizácii používanej aplikácie použite `adb install -r` alebo Run v Android Studio.
+
 Debug APK sa vytvorí v `app/build/outputs/apk/debug/app-debug.apk`. Minimálne SDK aplikácie je 26. Cieľová obrazovka s Androidom 11 používa SDK 30.
 
 ## Vývoj
