@@ -129,6 +129,7 @@ class OfflinePlayerActivity : ComponentActivity() {
         pausedAt?.let { noticeRotation.postpone(SystemClock.elapsedRealtime() - it) }
         pausedAt = null
         resumed = true
+        sk.parksnow.signage.maintenance.PlaybackTelemetry.visible = hasWindowFocus()
         if (activeNotice == null) player?.play()
         clockView?.onResume()
         val insets = WindowCompat.getInsetsController(window, window.decorView)
@@ -139,11 +140,13 @@ class OfflinePlayerActivity : ComponentActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         DisplayActions.onFocus(this, hasFocus)
+        sk.parksnow.signage.maintenance.PlaybackTelemetry.visible = hasFocus
     }
 
     override fun onPause() {
         pausedAt = SystemClock.elapsedRealtime()
         resumed = false
+        sk.parksnow.signage.maintenance.PlaybackTelemetry.visible = false
         player?.pause()
         clockView?.onPause()
         super.onPause()
@@ -207,6 +210,7 @@ class OfflinePlayerActivity : ComponentActivity() {
         exo.setAudioAttributes(AudioAttributes.DEFAULT, true)
         exo.addListener(object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                sk.parksnow.signage.maintenance.PlaybackTelemetry.mediaId = mediaItem?.mediaId
                 mediaItem?.localConfiguration?.mimeType?.let { Log.d(TAG, "item=$it reason=$reason") }
                 if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
                     reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
@@ -227,6 +231,8 @@ class OfflinePlayerActivity : ComponentActivity() {
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                sk.parksnow.signage.maintenance.PlaybackTelemetry.lastError = error.errorCodeName
+                sk.parksnow.signage.maintenance.AppLog.event("playback_error", error.errorCodeName)
                 Log.w(TAG, "Media playback failed: ${error.errorCodeName}", error)
                 val failedItem = exo.currentMediaItem ?: run {
                     showMessage(R.string.media_playback_failed)

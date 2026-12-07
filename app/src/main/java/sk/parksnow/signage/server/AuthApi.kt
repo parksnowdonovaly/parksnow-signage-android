@@ -31,7 +31,8 @@ internal class AuthApi(
     private val sessions = Sessions()
     private val attempts = AttemptLimit()
     private val passwordSlots = Semaphore(2)
-    private val accountChanges = Any()
+    private val accountChanges = sk.parksnow.signage.maintenance.ConfigurationLock.monitor
+    fun invalidateSessions() { sessions.clear() }
     private val setupExpires = SystemClock.elapsedRealtime() + TimeUnit.MINUTES.toMillis(15)
     @Volatile private var code = setupCode
 

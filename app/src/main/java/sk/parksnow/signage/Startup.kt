@@ -34,6 +34,14 @@ internal object Startup {
 
 class StartupReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            // Restore administration after a confirmed self-update. Do not take the screen from QEX.
+            if (Startup.preferences(context).getBoolean("initialized", false)) {
+                try { Startup.server(context) }
+                catch (error: RuntimeException) { Log.w("ParkSnowStartup", "Could not restart server after update", error) }
+            }
+            return
+        }
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         val settings = Startup.preferences(context)
         if (!settings.getBoolean("initialized", false) || !settings.getBoolean("boot", true)) return

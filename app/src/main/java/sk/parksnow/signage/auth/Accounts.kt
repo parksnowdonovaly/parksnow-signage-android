@@ -129,7 +129,7 @@ internal class Accounts(context: Context) {
         private const val MAX_ACCOUNTS = 32
         private const val MAX_PASSWORD_LENGTH = 128
         private const val ITERATIONS = 600_000
-        private val lock = Any()
+        private val lock = sk.parksnow.signage.maintenance.ConfigurationLock.monitor
         private val random = SecureRandom()
         private val dummySalt = ByteArray(16).also(random::nextBytes)
         private val dummyHash = ByteArray(32).also(random::nextBytes)

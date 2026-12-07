@@ -38,6 +38,7 @@ private enum class SettingsSection(@StringRes val title: Int, @StringRes val hel
     SERVER(R.string.tv_server, R.string.tv_server_help),
     STARTUP(R.string.tv_startup, R.string.tv_startup_help),
     DISPLAY(R.string.tv_display, R.string.tv_display_help),
+    UPDATES(R.string.tv_updates, R.string.tv_updates_help),
 }
 
 @Composable
@@ -122,6 +123,13 @@ internal fun TvSettingsScreen(
                                     Text(stringResource(R.string.tv_device), style = MaterialTheme.typography.titleLarge)
                                     Text("${Build.MANUFACTURER} ${Build.MODEL}", style = MaterialTheme.typography.bodyLarge)
                                     Text("Android ${Build.VERSION.RELEASE}", color = colors.onSurfaceVariant)
+                                }
+                            }
+                            SettingsSection.UPDATES -> SettingsCard {
+                                val context = androidx.compose.ui.platform.LocalContext.current
+                                Text(stringResource(R.string.tv_updates_help))
+                                TvButton(onClick = { context.startActivity(android.content.Intent(context, sk.parksnow.signage.updates.UpdateInstallActivity::class.java)) }) {
+                                    Text(stringResource(R.string.tv_update_install))
                                 }
                             }
                             SettingsSection.PLAYBACK -> SettingsCard { LocalMediaControls(lifecycle) }

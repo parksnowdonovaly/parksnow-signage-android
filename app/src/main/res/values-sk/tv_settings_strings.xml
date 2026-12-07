@@ -6,7 +6,7 @@
   <string name="tv_playback_help">Lokálne médiá, obrázky a hodiny.</string>
   <string name="tv_server">Webová administrácia</string>
   <string name="tv_server_help">Pripojenie, prvotné nastavenie a certifikát.</string>
-  <string name="tv_startup">Automatické spúšťanie</string>
+  <string name="tv_startup">Automatický štart</string>
   <string name="tv_startup_help">Správanie po zapnutí obrazovky.</string>
   <string name="tv_display">Obrazovka a QEX</string>
   <string name="tv_display_help">Ovládanie obrazovky a návrat k QEX.</string>
@@ -24,4 +24,7 @@
   <string name="tv_overlay_help">Pre automatické otvorenie prehrávača povoľte zobrazovanie cez iné aplikácie.</string>
   <string name="tv_overlay_settings">Spravovať oprávnenie automatického otvorenia</string>
   <string name="tv_overlay_unavailable">Toto zariadenie neposkytuje obrazovku oprávnenia. Prehrávač otvorte cez ikonu ParkSnow.</string>
+  <string name="tv_updates">Aktualizácie</string>
+  <string name="tv_updates_help">Aktualizáciu stiahnite vo webovej administrácii a tu potvrďte inštaláciu.</string>
+  <string name="tv_update_install">Otvoriť inštaláciu</string>
 </resources>

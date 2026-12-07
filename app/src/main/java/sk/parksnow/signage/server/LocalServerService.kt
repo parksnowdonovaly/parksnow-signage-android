@@ -85,6 +85,7 @@ class LocalServerService : Service() {
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
+                sk.parksnow.signage.maintenance.AppLog.event("server_error", error.javaClass.simpleName)
                 Log.w(TAG, "Cannot start HTTPS server on port $port", error)
                 mutableState.value = LocalServerState.Error(port)
                 stopSelf()
@@ -109,6 +110,7 @@ class LocalServerService : Service() {
             "/notices/notice.css" to AdminAsset("text/css", assets.open("notices/notice.css").use { it.readBytes() }),
             "/assets/announcements.js" to readAdminAsset("announcements.js", "text/javascript"),
             "/assets/admin.js" to readAdminAsset("admin.js", "text/javascript"),
+            "/assets/maintenance.js" to readAdminAsset("maintenance.js", "text/javascript"),
             "/assets/content.js" to readAdminAsset("content.js", "text/javascript"),
             "/assets/accounts.js" to readAdminAsset("accounts.js", "text/javascript"),
             "/assets/display.js" to readAdminAsset("display.js", "text/javascript"),
@@ -120,7 +122,7 @@ class LocalServerService : Service() {
         adminAssets["/assets/Neulis-Bold.woff2"]?.let { adminAssets["/admin/Neulis-Bold.woff2"] = it }
         val auth = AuthApi(accounts, setupCode, ::clearSetupCode)
         val content = ContentApi(ContentRepository(this), LocalMediaStore(this))
-        val listener = LocalApiServer(port, auth::authenticate, adminAssets, content, auth, DisplayApi(this), NoticeApi(Notices(this))) {
+        val listener = LocalApiServer(port, auth::authenticate, adminAssets, content, auth, DisplayApi(this), NoticeApi(Notices(this)), MaintenanceApi(this, auth::invalidateSessions)) {
             JSONObject()
                 .put("service", "parksnow-signage")
                 .put("version", appVersion)
@@ -138,6 +140,7 @@ class LocalServerService : Service() {
             throw error
         }
         server = listener
+        sk.parksnow.signage.maintenance.AppLog.event("server_started")
         mutableState.value = LocalServerState.Running(port, setupCode, tls.fingerprint, ipv4Addresses())
         if (setupCode != null) {
             scope.launch {
@@ -155,6 +158,7 @@ class LocalServerService : Service() {
     }
 
     override fun onDestroy() {
+        sk.parksnow.signage.maintenance.AppLog.event("server_stopped")
         DisplayGate.disarm()
         DisplayActions.cancelParkSnowRequest(this)
         scope.cancel()

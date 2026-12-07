@@ -1,6 +1,6 @@
 # ParkSnow Signage
 
-Lokálny digital signage systém pre Android vo vývoji. Aplikácia obsahuje Android TV obrazovku, debug skúšku návratu ParkSnow do popredia, ručne spúšťaný lokálny HTTP server a offline prehrávač. Na cieľovom Philipse sa návrat na QEX robí ovládačom cez **SOURCE → Custom**.
+Lokálny digital signage systém pre Android vo vývoji. Aplikácia obsahuje Android TV obrazovku, debug skúšku návratu ParkSnow do popredia, automaticky spúšťaný lokálny HTTPS server a offline prehrávač. Na cieľovom Philipse sa návrat na QEX robí ovládačom cez **SOURCE → Custom**.
 
 ## Zostavenie
 
@@ -8,7 +8,7 @@ Otvorte projekt v Android Studio. Aktuálny Gradle wrapper používa JDK 25 a pr
 
 ```sh
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
-./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+./gradlew :app:assembleDebug :app:testVerificationUnitTest :app:lintDebug
 ```
 
 Instrumentačné testy spúšťajte cez `./gradlew :app:connectedVerificationAndroidTest`. Používajú samostatný balík `sk.parksnow.signage.verification` a vlastné dáta. Bežná debug aplikácia má balík `sk.parksnow.signage`. Pri aktualizácii používanej aplikácie použite `adb install -r` alebo Run v Android Studio.
@@ -25,8 +25,8 @@ Debug APK sa vytvorí v `app/build/outputs/apk/debug/app-debug.apk`. Minimálne 
 6. **Prístupy** — lokálne HTTPS, jednorazové nastavenie, účty Admin a Editor, relácie a obmedzenie pokusov. [Nastavenie a API](docs/local-api.md)
 7. **Philips SICP** — čítanie stavu a jednorazový návrat na existujúci Custom. [Ovládanie obrazovky a skúšky](docs/philips-sicp.md)
 8. **Striedanie** — až po overení oboch smerov a spoľahlivého zisťovania stavu.
-9. **Aktualizácie** — podpísané APK, kontrola integrity, záloha a systémové potvrdenie.
-10. **Diagnostika a záťažové testy** — export, rotácia logov a skúška dlhodobej prevádzky.
+9. **Aktualizácie** — GitHub Releases Stable/Beta, overenie integrity a podpisu APK, konfigurácia zdroja a systémové potvrdenie. [Aktualizácie a obnova](docs/maintenance.md)
+10. **Diagnostika** — stav pamäte, úložiska a prehrávača, export a rotácia logov. [Diagnostika](docs/maintenance.md). Dlhodobá skúška na Philipse ešte zostáva.
 
 Architektúra počíta s oddelením Android prehrávača, úložiska a plánovania od HTTP adaptéra a webového rozhrania. Ovládanie obrazovky a aktualizácie budú samostatné adaptéry. V prvej etape je ovládanie popredia izolované v debug source sete. Lokálnu službu a rozhranie HTTP obsahuje balík `server`. Prehrávanie a lokálny import sú oddelené v balíkoch `player` a `media`. Webová administrácia je zabalená v `app/src/main/assets/admin`. Produkčné adaptéry sú ďalšie etapy.
 

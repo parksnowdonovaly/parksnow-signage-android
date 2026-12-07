@@ -13,14 +13,25 @@ android {
         applicationId = "sk.parksnow.signage"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = providers.gradleProperty("parksnowVersionCode").orElse("1").get().toInt()
+        versionName = providers.gradleProperty("parksnowVersionName").orElse("1.0").get()
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     testBuildType = "verification"
 
+    signingConfigs {
+        create("distribution") {
+            val keyFile = providers.environmentVariable("PARKSNOW_KEYSTORE").orNull
+            if (keyFile != null) {
+                storeFile = file(keyFile)
+                storePassword = providers.environmentVariable("PARKSNOW_STORE_PASSWORD").orNull
+                keyAlias = providers.environmentVariable("PARKSNOW_KEY_ALIAS").orNull
+                keyPassword = providers.environmentVariable("PARKSNOW_KEY_PASSWORD").orNull
+            }
+        }
+    }
     buildTypes {
         create("verification") {
             initWith(getByName("debug"))
@@ -29,6 +40,7 @@ android {
             matchingFallbacks += "debug"
         }
         release {
+            if (providers.environmentVariable("PARKSNOW_KEYSTORE").isPresent) signingConfig = signingConfigs.getByName("distribution")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
@@ -47,6 +59,7 @@ android {
 }
 
 dependencies {
+    implementation("com.android.tools.build:apksig:9.5.3")
     implementation("androidx.media3:media3-exoplayer:1.11.1")
     implementation("androidx.media3:media3-ui:1.11.1")
     implementation("org.nanohttpd:nanohttpd:2.3.1")

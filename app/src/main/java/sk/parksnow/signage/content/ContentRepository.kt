@@ -133,6 +133,6 @@ internal class ContentRepository(context: Context) {
     }
 
     companion object {
-        private val catalogLock = Any()
+        private val catalogLock = sk.parksnow.signage.maintenance.ConfigurationLock.monitor
     }
 }

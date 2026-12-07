@@ -24,4 +24,7 @@
   <string name="tv_overlay_help">Allow display over other apps to open playback automatically.</string>
   <string name="tv_overlay_settings">Manage automatic opening permission</string>
   <string name="tv_overlay_unavailable">This device does not offer a permission screen. Open the player using the ParkSnow icon.</string>
+  <string name="tv_updates">Updates</string>
+  <string name="tv_updates_help">Download updates in web administration, then confirm installation here.</string>
+  <string name="tv_update_install">Open installer</string>
 </resources>

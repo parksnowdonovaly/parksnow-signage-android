@@ -75,5 +75,5 @@ internal class Notices(context: Context) {
         }
     }
 
-    private companion object { val lock = Any() }
+    private companion object { val lock = sk.parksnow.signage.maintenance.ConfigurationLock.monitor }
 }

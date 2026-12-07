@@ -1,3 +1,5 @@
+import { maintenanceText, mountMaintenance } from '/assets/maintenance.js';
+
 import { contentText, mountContent } from '/assets/content.js';
 
 import { accountText, mountAccounts } from '/assets/accounts.js';
@@ -47,7 +49,7 @@ let state = 'idle';
 let errorKey;
 let snapshot;
 let checkedAt;
-const t = key => messages[language][key] ?? contentText(language, key) ?? accountText(language, key) ?? displayText(language, key);
+const t = key => messages[language][key] ?? contentText(language, key) ?? accountText(language, key) ?? displayText(language, key) ?? maintenanceText(language, key);
 const contentTabs = new Set(['media', 'playlists', 'schedule']);
 const content = mountContent(element('content-view'), { request, uploadRequest, language: () => language });
 
@@ -83,6 +85,8 @@ const display = mountDisplay(element('display-view'), { request, language: () =>
 
 const announcements = mountAnnouncements(element('announcements-view'), request, () => language);
 
+const maintenance = mountMaintenance(element('maintenance-view'), { request, language: () => language, onRestored: text => { clearConnection(); alert(text); } });
+
 async function request(path, method = 'GET', data, binary = false, authenticated = true) {
   const credential = token;
   const response = await fetch('/api/v1' + path, {
@@ -94,7 +98,7 @@ async function request(path, method = 'GET', data, binary = false, authenticated
     body: data === undefined ? undefined : JSON.stringify(data),
     cache: 'no-store',
     credentials: 'omit',
-    signal: AbortSignal.timeout(path.startsWith('/display') ? 16000 : 10000),
+    signal: AbortSignal.timeout(path.startsWith('/maintenance') ? 60000 : path.startsWith('/display') ? 16000 : 10000),
   });
   if (authenticated && response.status === 401) {
     if (token === credential) clearConnection('rejected');
@@ -227,7 +231,10 @@ function updateNavigation() {
   element('admin-navigation').hidden = !user;
   element('connection-title').textContent = t(user ? 'connection' : 'signInTitle');
   const admin = user?.role === 'ADMIN';
-  const canOpen = !['schedule', 'users', 'display'].includes(view) || admin;
+  const canOpen = !['schedule', 'users', 'display', 'updates', 'backup', 'diagnostics'].includes(view) || admin;
+  const maintenanceOpen = canOpen && ['updates', 'backup', 'diagnostics'].includes(view);
+  element('maintenance-view').hidden = !maintenanceOpen;
+  maintenance.show(maintenanceOpen ? view : '', admin);
   const expanded = canOpen && contentTabs.has(view);
   const users = canOpen && view === 'users';
   const displayOpen = canOpen && view === 'display';
@@ -236,9 +243,9 @@ function updateNavigation() {
   element('announcements-view').hidden = !notices;
   announcements.show(notices, Boolean(user));
   element('settings-view').hidden = !settings;
-  const section = expanded || users || displayOpen || settings || notices || view === 'connection' ? '#' + view : '#overview';
-  element('overview').hidden = expanded || users || displayOpen || settings || notices || view === 'connection';
-  element('connection').hidden = expanded || users || displayOpen || settings || notices || (Boolean(user) && view !== 'connection');
+  const section = maintenanceOpen || expanded || users || displayOpen || settings || notices || view === 'connection' ? '#' + view : '#overview';
+  element('overview').hidden = maintenanceOpen || expanded || users || displayOpen || settings || notices || view === 'connection';
+  element('connection').hidden = maintenanceOpen || expanded || users || displayOpen || settings || notices || (Boolean(user) && view !== 'connection');
   element('quick-links').hidden = !user;
   element('content-view').hidden = !expanded;
   element('users-view').hidden = !users;

@@ -43,6 +43,9 @@ internal class Sessions {
         entries.entries.removeAll { it.value.account.username == username }
     }
 
+    @Synchronized
+    fun clear() { entries.clear() }
+
     private fun prune(now: Long) {
         entries.entries.removeAll {
             now - it.value.touchedAt >= IDLE_MS || now - it.value.openedAt >= MAX_MS

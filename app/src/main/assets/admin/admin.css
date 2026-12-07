@@ -433,3 +433,8 @@ body.signed-out { color-scheme:dark; color:#edf7ff; background:#081d2b; }
 .author-footer { padding:16px 24px; text-align:center; color:var(--muted); font-size:.8rem; font-weight:400; }
 .signed-out .shell > main > .content { min-height:0; align-content:center; }
 .signed-out .author-footer { color:#aec3d1; }
+
+.maintenance-notes { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; max-height: 24rem; overflow: auto; }
+#maintenance-view .field { max-width: 46rem; }
+#maintenance-view dialog { max-width: min(90vw, 36rem); color: var(--text); }
+#maintenance-view dialog::backdrop { background: #0008; }
