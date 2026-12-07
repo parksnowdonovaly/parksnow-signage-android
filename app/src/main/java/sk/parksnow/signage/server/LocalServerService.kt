@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONObject
 import sk.parksnow.signage.MainActivity
+import sk.parksnow.signage.Startup
 import sk.parksnow.signage.R
 import sk.parksnow.signage.auth.Accounts
 import sk.parksnow.signage.auth.randomCredential
@@ -60,9 +61,10 @@ class LocalServerService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        if (server != null || startup?.isActive == true) return START_NOT_STICKY
+        if (server != null || startup?.isActive == true) return START_STICKY
 
-        val port = intent?.getIntExtra(EXTRA_PORT, DEFAULT_PORT) ?: DEFAULT_PORT
+        val savedPort = getSharedPreferences("local-server", MODE_PRIVATE).getInt("port", DEFAULT_PORT)
+        val port = intent?.getIntExtra(EXTRA_PORT, savedPort) ?: savedPort
         if (port !in 1024..65535) {
             mutableState.value = LocalServerState.Error(port)
             stopSelf()
@@ -88,7 +90,7 @@ class LocalServerService : Service() {
                 stopSelf()
             }
         }
-        return START_NOT_STICKY
+        return START_STICKY
     }
 
     private suspend fun startServer(port: Int) {
@@ -175,7 +177,7 @@ class LocalServerService : Service() {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, getString(R.string.server_title), NotificationManager.IMPORTANCE_LOW),
         )
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).putExtra(Startup.SHOW_SETTINGS, true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val stop = PendingIntent.getService(
             this, 0, Intent(this, LocalServerService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE,

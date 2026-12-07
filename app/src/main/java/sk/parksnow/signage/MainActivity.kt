@@ -1,6 +1,11 @@
 package sk.parksnow.signage
 
 import android.os.Bundle
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.result.contract.ActivityResultContracts
 import android.util.Log
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -25,6 +30,36 @@ import sk.parksnow.signage.server.LocalServerControls
 import sk.parksnow.signage.ui.theme.ParkSnowSignageTheme
 
 class MainActivity : ComponentActivity() {
+    private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        startPlaybackAndServer()
+    }
+
+    private fun startAutomatically() {
+        Startup.preferences(this).edit().putBoolean("initialized", true).apply()
+        val required = buildList {
+            if (!Startup.networkAllowed(this@MainActivity)) add(Manifest.permission.ACCESS_LOCAL_NETWORK)
+            if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (required.isEmpty()) startPlaybackAndServer() else permissions.launch(required.toTypedArray())
+    }
+
+    private fun startPlaybackAndServer() {
+        try {
+            Startup.server(this)
+        } catch (error: RuntimeException) {
+            Log.w(SWITCH_LOG_TAG, "Could not automatically start local server", error)
+        }
+        startActivity(Startup.player(this))
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (!intent.getBooleanExtra(Startup.SHOW_SETTINGS, false)) startAutomatically()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -44,10 +79,14 @@ class MainActivity : ComponentActivity() {
                         SwitchTestControls()
                         LocalMediaControls(lifecycle)
                         LocalServerControls()
+                        StartupControls()
                         DisplayControls()
                     }
                 }
             }
+        }
+        if (savedInstanceState == null && !intent.getBooleanExtra(Startup.SHOW_SETTINGS, false)) {
+            startAutomatically()
         }
     }
 
