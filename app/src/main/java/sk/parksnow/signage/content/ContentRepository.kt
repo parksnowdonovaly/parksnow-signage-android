@@ -24,6 +24,7 @@ internal class MediaInUse : IllegalStateException()
 internal class ContentRepository(context: Context) {
     private val catalog = AtomicFile(File(context.noBackupFilesDir, "program.json"))
     private val storage = LocalMediaStore(context)
+    private val details = sk.parksnow.signage.media.MediaDetails(context)
 
     suspend fun playback(now: ZonedDateTime, legacySeconds: Int): List<PlaybackEntry> = withContext(Dispatchers.IO) {
         val files = storage.list().associateBy { it.file.name }
@@ -31,21 +32,40 @@ internal class ContentRepository(context: Context) {
         val active = state.program.active(now)
         val items = when {
             active != null -> active.items
-            state.program.playlists.isEmpty() -> files.keys.map { PlaylistItem(it, legacySeconds) }
+            state.program.playlists.isEmpty() -> files.keys.sortedBy { state.media[it]?.order ?: 10000 }.map { PlaylistItem(it, state.media[it]?.seconds ?: legacySeconds) }
             else -> emptyList()
         }
         items.mapNotNull { item ->
             val file = files[item.mediaId] ?: return@mapNotNull null
             val settings = state.media[item.mediaId] ?: MediaSettings()
-            if (settings.permits(now.toLocalDate())) PlaybackEntry(file, item.seconds) else null
+            if (settings.permits(now)) PlaybackEntry(file, item.seconds) else null
         }
+    }
+
+    fun currentTitle(id: String?): String? = id?.let { snapshot().media[it]?.title ?: it }
+
+    fun order(input: JSONObject): JSONObject = synchronized(catalogLock) {
+        val state = read()
+        if (input.getLong("revision") != state.program.revision) throw ProgramConflict()
+        // Existing legacy schedules are retained; direct plans use the ordered media catalog.
+        require(state.program.playlists.isEmpty()) { "legacy_program" }
+        val rows = input.getJSONArray("ids")
+        require(rows.length() <= 10000)
+        val ids = (0 until rows.length()).map { rows.getString(it) }
+        require(ids.toSet().size == ids.size && ids.toSet() == storage.listNow().map { it.file.name }.toSet())
+        val settings = state.media.toMutableMap()
+        ids.forEachIndexed { index, id ->
+            settings[id] = (settings[id] ?: MediaSettings(title = id)).copy(order = index)
+        }
+        write(state.copy(program = state.program.copy(revision = state.program.revision + 1), media = settings))
+        program()
     }
 
     fun program(): JSONObject = snapshot().program.json()
 
     fun media(): JSONArray = synchronized(catalogLock) {
         val settings = read().media
-        JSONArray(storage.listNow().map { entry -> mediaJson(entry, settings[entry.file.name]) })
+        JSONArray(storage.listNow().sortedBy { settings[it.file.name]?.order ?: 10000 }.map { entry -> mediaJson(entry, settings[entry.file.name]) })
     }
 
     fun file(id: String): LocalMedia = storage.listNow().firstOrNull { it.file.name == id }
@@ -66,8 +86,9 @@ internal class ContentRepository(context: Context) {
     fun setMedia(id: String, settings: MediaSettings): JSONObject = synchronized(catalogLock) {
         val entry = file(id)
         val state = read()
-        write(state.copy(media = state.media + (id to settings)))
-        mediaJson(entry, settings)
+        val next = settings.copy(order = state.media[id]?.order ?: 10000)
+        write(state.copy(media = state.media + (id to next)))
+        mediaJson(entry, next)
     }
 
     fun deleteMedia(id: String) = synchronized(catalogLock) {
@@ -90,6 +111,7 @@ internal class ContentRepository(context: Context) {
         val shown = settings ?: MediaSettings()
         return shown.json().put("title", shown.title.ifEmpty { id })
             .put("id", id).put("mimeType", entry.mimeType).put("bytes", entry.file.length())
+            .put("details", details.read(entry))
     }
 
     private data class State(val program: Program = Program(), val media: Map<String, MediaSettings> = emptyMap())

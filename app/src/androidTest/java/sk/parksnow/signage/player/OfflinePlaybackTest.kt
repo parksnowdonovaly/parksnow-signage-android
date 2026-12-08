@@ -82,6 +82,18 @@ class OfflinePlaybackTest {
                 ready
             }
             waitUntil { loops.get() >= 2 }
+            assertTrue(PlaybackControl.execute("pause"))
+            var pausedPosition = 0L
+            launched.onActivity { pausedPosition = it.findViewById<PlayerView>(R.id.offline_player).player!!.currentPosition }
+            SystemClock.sleep(1500)
+            launched.onActivity {
+                val player = it.findViewById<PlayerView>(R.id.offline_player).player!!
+                assertFalse(player.isPlaying)
+                assertTrue(kotlin.math.abs(pausedPosition - player.currentPosition) < 100)
+            }
+            assertEquals(imported.file.name, context.getSharedPreferences("playback-resume", 0).getString("mediaId", null))
+            assertTrue(PlaybackControl.execute("resume"))
+            waitUntil { isPlaying(launched) }
             val videoId = imported.file.name
             val imageId = importedImage.file.name
             waitUntil {
@@ -121,6 +133,7 @@ class OfflinePlaybackTest {
             waitUntil { isPlaying(launched) }
             notices.delete(between.id)
             launched.moveToState(Lifecycle.State.CREATED)
+            assertFalse(PlaybackControl.execute("next"))
             launched.moveToState(Lifecycle.State.RESUMED)
             waitUntil { isPlaying(launched) }
             val exclusive = notices.save(notice("Operational", "exclusive", "operation").json(), null)
@@ -130,6 +143,12 @@ class OfflinePlaybackTest {
             notices.delete(urgent.id)
             notices.delete(exclusive.id)
             waitUntil { isPlaying(launched) }
+            context.getSharedPreferences("device-settings", 0).edit().putBoolean("clockEnabled", true)
+                .putInt("clockEvery", 1).putInt("clockSeconds", 5).putBoolean("muted", true).commit()
+            waitUntil { isClock(launched) }
+            waitUntil { isPlaying(launched) }
+            launched.onActivity { assertEquals(0f, it.findViewById<PlayerView>(R.id.offline_player).player!!.volume) }
+            context.getSharedPreferences("device-settings", 0).edit().clear().commit()
             program(emptyList())
             waitUntil { isClock(launched) }
             val alone = notices.save(notice("Without media", "interleave").json(), null)

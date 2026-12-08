@@ -31,6 +31,8 @@ internal class ConfigurationBackup(private val context: Context) {
         "appearance" to mapOf("language" to "sk"),
         "philips-display" to mapOf("host" to "127.0.0.1", "monitorId" to 1),
         "updates" to mapOf("repository" to "", "channel" to "stable"),
+        "rotation" to mapOf("config" to sk.parksnow.signage.display.RotationSettings.DEFAULT),
+        "device-settings" to mapOf("name" to "ParkSnow Signage", "mediaLimitMiB" to 16384, "reserveMiB" to 2048, "muted" to false, "clockEnabled" to false, "clockSeconds" to 10, "clockEvery" to 3),
     )
 
     fun automatic() = synchronized(ConfigurationLock.monitor) {
@@ -49,8 +51,8 @@ internal class ConfigurationBackup(private val context: Context) {
             // Avoid reusing revisions held by browsers before restore.
             val nextProgram = proposed.getJSONObject("content").getJSONObject("program")
             val current = snapshot()
-            nextProgram.put("revision", maxOf(nextProgram.getInt("revision"), current.getJSONObject("content")
-                .getJSONObject("program").getInt("revision")) + 1)
+            nextProgram.put("revision", maxOf(nextProgram.getLong("revision"), current.getJSONObject("content")
+                .getJSONObject("program").getLong("revision")) + 1)
             atomic(recovery, current.toString().toByteArray())
             atomic(journal, proposed.toString().toByteArray())
             try {
@@ -119,7 +121,7 @@ internal class ConfigurationBackup(private val context: Context) {
         require(admin)
         val content = data.getJSONObject("content")
         val program = Program.read(content.getJSONObject("program"))
-        require(program.revision < Int.MAX_VALUE - 1)
+        require(program.revision < Long.MAX_VALUE - 1)
         val media = content.getJSONObject("media")
         require(media.length() <= 10000)
         media.keys().forEach { id ->
@@ -139,6 +141,13 @@ internal class ConfigurationBackup(private val context: Context) {
             Notice.parse(row, id)
         }
         val preferences = data.getJSONObject("preferences")
+        // Schema 1 backups from before device settings were added remain restorable.
+        if (!preferences.has("rotation")) preferences.put("rotation", JSONObject(settings.getValue("rotation")))
+        sk.parksnow.signage.display.RotationSettings.validate(JSONObject(preferences.getJSONObject("rotation").getString("config")))
+        if (!preferences.has("device-settings")) preferences.put("device-settings", JSONObject(settings.getValue("device-settings")))
+        val device = preferences.getJSONObject("device-settings")
+        for (key in listOf("clockEnabled", "clockSeconds", "clockEvery"))
+            if (!device.has(key)) device.put(key, settings.getValue("device-settings").getValue(key))
         require(preferences.keys().asSequence().toSet() == settings.keys)
         settings.forEach { (name, defaults) ->
             val values = preferences.getJSONObject(name)
@@ -150,6 +159,10 @@ internal class ConfigurationBackup(private val context: Context) {
         require(preferences.getJSONObject("appearance").getString("language") in listOf("sk", "en"))
         require(preferences.getJSONObject("philips-display").getInt("monitorId") in 1..255)
         require(Regex("[0-9.]{7,15}").matches(preferences.getJSONObject("philips-display").getString("host")))
+        sk.parksnow.signage.settings.DeviceSettings.validate(JSONObject(preferences.getJSONObject("device-settings").toString())
+            .put("port", preferences.getJSONObject("local-server").getInt("port"))
+            .put("imageSeconds", preferences.getJSONObject("offline-player").getInt("image-seconds"))
+            .put("boot", preferences.getJSONObject("startup").getBoolean("boot")))
         val update = preferences.getJSONObject("updates")
         require(update.getString("channel") in listOf("stable", "beta"))
         require(update.getString("repository").isEmpty() || REPOSITORY.matches(update.getString("repository")))
@@ -171,6 +184,7 @@ internal class ConfigurationBackup(private val context: Context) {
         if (!context.getSharedPreferences("announcements-v1", Context.MODE_PRIVATE).edit()
                 .putString("items", data.getJSONArray("notices").toString()).commit()) throw IOException("notices_write_failed")
         sk.parksnow.signage.display.DisplayGate.disarm()
+        sk.parksnow.signage.display.PowerGate.disarm()
     }
 
     companion object {

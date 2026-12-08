@@ -61,6 +61,20 @@ internal class AuthApi(
                 bearer(request)?.let(sessions::close)
                 json(Status.OK, JSONObject().put("signedOut", true))
             }
+            "/api/v1/auth/password" -> {
+                if (request.method != Method.POST) return@safely methods("POST")
+                if (!attempts.permit(request.remoteIpAddress)) return@safely limited()
+                withPasswordSlot {
+                    val input = body(request)
+                    synchronized(accountChanges) {
+                        if (accounts.authenticate(actor.username, input.text("currentPassword")) != actor)
+                            return@synchronized problem(Status.BAD_REQUEST, "invalid_credentials")
+                        accounts.changePassword(actor, input.text("newPassword"))
+                        sessions.revoke(actor.username)
+                        session(Status.OK, actor)
+                    }
+                }
+            }
             "/api/v1/users" -> {
                 if (actor.role != Role.ADMIN) return@safely problem(Status.FORBIDDEN, "forbidden")
                 when (request.method) {

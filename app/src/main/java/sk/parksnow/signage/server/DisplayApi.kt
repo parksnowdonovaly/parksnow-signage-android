@@ -17,6 +17,7 @@ import org.json.JSONObject
 import sk.parksnow.signage.auth.Account
 import sk.parksnow.signage.auth.Role
 import sk.parksnow.signage.display.DisplayActions
+import sk.parksnow.signage.display.PowerGate
 import sk.parksnow.signage.display.DisplayGate
 import sk.parksnow.signage.display.DisplayReading
 import sk.parksnow.signage.display.SicpClient
@@ -41,6 +42,12 @@ internal class DisplayApi(private val context: Context) {
                     json(Status.OK, configuration())
                 }
                 "/api/v1/display/status" -> json(Status.OK, reading(client().read()))
+                "/api/v1/display/power/on", "/api/v1/display/power/off" -> {
+                    if (!PowerGate.consume()) return error(Status.FORBIDDEN, "power_not_armed")
+                    val confirmed = client().setPower(request.uri.endsWith("/on"))
+                    sk.parksnow.signage.maintenance.AppLog.event("display_power", if (confirmed) "confirmed" else "unconfirmed")
+                    json(Status.OK, JSONObject().put("result", if (confirmed) "power_confirmed" else "power_unconfirmed").put("confirmed", confirmed))
+                }
                 "/api/v1/display/qex" -> {
                     if (!DisplayGate.consume()) return error(Status.FORBIDDEN, "display_not_armed")
                     val value = client().returnToCustom()
@@ -77,7 +84,7 @@ internal class DisplayApi(private val context: Context) {
 
     private fun configuration() = JSONObject()
         .put("host", host()).put("port", 5000).put("monitorId", monitorId())
-        .put("targets", JSONArray(targets())).put("qexArmed", DisplayGate.armed())
+        .put("targets", JSONArray(targets())).put("qexArmed", DisplayGate.armed()).put("powerArmed", PowerGate.armed())
 
     private fun reading(value: DisplayReading) = JSONObject()
         .put("model", value.model).put("powered", value.powered).put("source", value.source)
@@ -115,6 +122,7 @@ internal class DisplayApi(private val context: Context) {
         val monitorId = payload.get("monitorId") as? Int ?: throw IllegalArgumentException()
         require(address in targets() && monitorId in 1..255)
         DisplayGate.disarm()
+        PowerGate.disarm()
         if (!preferences.edit().putString("host", address).putInt("monitorId", monitorId).commit()) {
             throw IOException("Could not save display settings")
         }
@@ -136,6 +144,8 @@ internal class DisplayApi(private val context: Context) {
             "/api/v1/display/status" to listOf(Method.GET),
             "/api/v1/display/qex" to listOf(Method.POST),
             "/api/v1/display/parksnow" to listOf(Method.POST),
+            "/api/v1/display/power/on" to listOf(Method.POST),
+            "/api/v1/display/power/off" to listOf(Method.POST),
         )
     }
 }

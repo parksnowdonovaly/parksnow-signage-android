@@ -1,5 +1,6 @@
 const copy = {
   sk: {
+    changePassword: 'Zmeniť heslo', currentPassword: 'Súčasné heslo', newPassword: 'Nové heslo', passwordChanged: 'Heslo zmenené. Ostatné relácie boli odhlásené.',
     users: 'Účty', account: 'Používateľské meno', password: 'Heslo', code: 'Kód z obrazovky ParkSnow',
     login: 'Prihlásiť sa', setup: 'Vytvoriť prvého administrátora', logout: 'Odhlásiť sa',
     setupHelp: 'Pred zadaním kódu porovnajte odtlačok certifikátu s odtlačkom na obrazovke ParkSnow.',
@@ -19,6 +20,7 @@ const copy = {
     unavailable: 'Server neodpovedá. Skontrolujte spojenie a skúste znova.',
   },
   en: {
+    changePassword: 'Change password', currentPassword: 'Current password', newPassword: 'New password', passwordChanged: 'Password changed. Other sessions were signed out.',
     users: 'Accounts', account: 'Username', password: 'Password', code: 'Setup code from the ParkSnow screen',
     login: 'Sign in', setup: 'Create the first administrator', logout: 'Sign out',
     setupHelp: 'Before entering the code, compare the certificate fingerprint with the one on the ParkSnow screen.',
@@ -102,6 +104,23 @@ export function mountAccounts(root, panel, { request, publicRequest, language, o
     if (who) {
       root.replaceChildren(element('p', `${who.username} · ${who.role === 'ADMIN' ? 'Admin' : 'Editor'}`),
         button(t('logout'), onLogout));
+      const form = element('form', '', 'content-stack');
+      const current = control(t('currentPassword'), 'currentPassword', 'password', 'current-password');
+      const next = control(t('newPassword'), 'newPassword', 'password', 'new-password');
+      current.querySelector('input').maxLength = 128;
+      next.querySelector('input').maxLength = 128; next.querySelector('input').minLength = 12;
+      const submit = element('button', t('changePassword')); submit.type = 'submit';
+      form.append(current, next, submit, status); root.append(form);
+      form.onsubmit = async event => {
+        event.preventDefault(); submit.disabled = true;
+        const body = Object.fromEntries(new FormData(form));
+        try {
+          const session = await request('/auth/password', 'POST', body);
+          form.reset(); onSession(session);
+          const success = element('p', t('passwordChanged')); success.setAttribute('role', 'status'); root.append(success);
+        } catch (error) { message(status, t(error.message), true); }
+        finally { submit.disabled = false; }
+      };
       return;
     }
     if (setup === undefined) {

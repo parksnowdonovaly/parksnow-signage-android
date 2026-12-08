@@ -33,7 +33,7 @@ internal object AppLog {
                         File(dir, "events-3.jsonl").delete()
                         for (i in 2 downTo 0) File(dir, "events-$i.jsonl").renameTo(File(dir, "events-${i + 1}.jsonl"))
                     }
-                    if (dir.usableSpace > 32L * 1024 * 1024) current.appendText(line)
+                    if (current.length() + line.toByteArray().size <= 256 * 1024 && dir.usableSpace > 32L * 1024 * 1024) current.appendText(line)
                 } catch (_: Exception) { /* Diagnostics must not interrupt playback. */ }
             }
         }
@@ -56,6 +56,12 @@ internal object PlaybackTelemetry {
     @Volatile var visible = false
     @Volatile var mediaId: String? = null
     @Volatile var lastError: String? = null
+    @Volatile var playing = false
+    @Volatile var positionMs = 0L
+    @Volatile var kind = "idle"
+    fun json() = JSONObject().put("visible", visible).put("playing", playing && visible)
+        .put("mediaId", mediaId ?: JSONObject.NULL).put("positionMs", positionMs).put("kind", kind)
+        .put("lastError", lastError ?: JSONObject.NULL)
 }
 
 internal class Diagnostics(private val context: Context) {
@@ -68,6 +74,7 @@ internal class Diagnostics(private val context: Context) {
         val data = JSONObject().put("schema", 1).put("generatedAt", System.currentTimeMillis())
             .put("version", context.packageManager.getPackageInfo(context.packageName, 0).versionName)
             .put("model", "${Build.MANUFACTURER} ${Build.MODEL}").put("android", Build.VERSION.RELEASE)
+            .put("timeZone", java.time.ZoneId.systemDefault().id)
             .put("sdk", Build.VERSION.SDK_INT).put("deviceUptimeSeconds", SystemClock.elapsedRealtime() / 1000)
             .put("storageFreeBytes", context.noBackupFilesDir.usableSpace).put("storageTotalBytes", context.noBackupFilesDir.totalSpace)
             .put("ramFreeBytes", memory.availMem).put("ramTotalBytes", memory.totalMem)

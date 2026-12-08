@@ -49,3 +49,11 @@ V dohodnutom testovacom okne najprv odčítajte model a zdroj bez zápisu. Otvor
 ## Overenie simuláciou
 
 ARM64 TV emulátor komunikoval cez TCP s lokálnym simulátorom. Skúška cez Chrome a HTTPS API potvrdila čítanie stavu, odmietnutie Editora, jednorazové miestne povolenie, blokovanie iného modelu a vyhodnotenie NACK aj ACK s následným čítaním zdroja. Na samostatnom emulátore Android 17 výber skutočnej notifikácie otvoril prehrávač ParkSnow.
+
+## Napájanie – pripravené na záverečný test
+
+Príkaz Set Power je `0x18`, parameter `0x01` vypnutie a `0x02` zapnutie. Pre monitor 1 sú rámce `06 01 00 18 01 1E` a `06 01 00 18 02 1D`. Význam je overený v [SICP v1.99, §4.1.3, strana 13](https://www.exertis.nl/dynamic/media/1/documents/Drivers/The%20SICP%20Commands%20Document%20V1_99%2025%20May2017.pdf#page=13).
+
+Na TV treba samostatne povoliť **jeden príkaz napájania** na dve minúty. Admin potom obnoví povolenie vo webe a potvrdí zapnutie/vypnutie. API `POST /api/v1/display/power/on` alebo `/off` kontroluje model pred zápisom, po ACK číta napájanie. Výpadok TCP po vypnutí znamená nepotvrdený stav, nie úspešne overené vypnutie; zápis sa neopakuje. Povolenie sa spotrebuje aj pri chybe a zruší uložením SICP konfigurácie, obnovou zálohy či zastavením servera.
+
+Ovládanie bolo pripravené a overované simuláciou, nie na fyzickom paneli. Vypnutie môže prerušiť QEX aj interný Android/server. Zapnutie z toho istého APK nebude fungovať, ak Android a jeho sieťové služby v pohotovostnom režime nebežia. Pri záverečnom teste musí byť dostupný fyzický ovládač. Nastavenia úsporných režimov sa automaticky nemenia.

@@ -110,6 +110,8 @@ class LocalServerService : Service() {
             "/notices/notice.css" to AdminAsset("text/css", assets.open("notices/notice.css").use { it.readBytes() }),
             "/assets/announcements.js" to readAdminAsset("announcements.js", "text/javascript"),
             "/assets/admin.js" to readAdminAsset("admin.js", "text/javascript"),
+            "/assets/rotation.js" to readAdminAsset("rotation.js", "text/javascript"),
+            "/assets/device.js" to readAdminAsset("device.js", "text/javascript"),
             "/assets/maintenance.js" to readAdminAsset("maintenance.js", "text/javascript"),
             "/assets/content.js" to readAdminAsset("content.js", "text/javascript"),
             "/assets/accounts.js" to readAdminAsset("accounts.js", "text/javascript"),
@@ -122,8 +124,11 @@ class LocalServerService : Service() {
         adminAssets["/assets/Neulis-Bold.woff2"]?.let { adminAssets["/admin/Neulis-Bold.woff2"] = it }
         val auth = AuthApi(accounts, setupCode, ::clearSetupCode)
         val content = ContentApi(ContentRepository(this), LocalMediaStore(this))
-        val listener = LocalApiServer(port, auth::authenticate, adminAssets, content, auth, DisplayApi(this), NoticeApi(Notices(this)), MaintenanceApi(this, auth::invalidateSessions)) {
-            JSONObject()
+        val listener = LocalApiServer(port, auth::authenticate, adminAssets, content, auth, DisplayApi(this), NoticeApi(Notices(this)), MaintenanceApi(this, auth::invalidateSessions), DeviceApi(this)) {
+            sk.parksnow.signage.maintenance.Diagnostics(this).snapshot()
+                .put("currentMediaTitle", ContentRepository(this).currentTitle(sk.parksnow.signage.maintenance.PlaybackTelemetry.mediaId) ?: JSONObject.NULL)
+                .put("deviceName", sk.parksnow.signage.settings.DeviceSettings(this).name)
+                .put("player", sk.parksnow.signage.maintenance.PlaybackTelemetry.json())
                 .put("service", "parksnow-signage")
                 .put("version", appVersion)
                 .put("port", port)
@@ -160,6 +165,7 @@ class LocalServerService : Service() {
     override fun onDestroy() {
         sk.parksnow.signage.maintenance.AppLog.event("server_stopped")
         DisplayGate.disarm()
+        sk.parksnow.signage.display.PowerGate.disarm()
         DisplayActions.cancelParkSnowRequest(this)
         scope.cancel()
         server?.stop()

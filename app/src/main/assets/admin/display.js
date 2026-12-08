@@ -1,5 +1,6 @@
 const labels = {
   sk: {
+    powerOn: 'Zapnúť obrazovku', powerOff: 'Vypnúť obrazovku', powerConfirm: 'Poslať príkaz napájania? Vypnutie môže prerušiť aj QEX a dostupnosť webu.', powerHelp: 'Príkazy napájania vyžadujú samostatné jednorazové povolenie v nastaveniach na TV. Na opätovné zapnutie môže byť potrebný ovládač.', power_not_armed: 'Na TV povoľte jeden príkaz napájania.', power_confirmed: 'SICP potvrdilo požadovaný stav napájania.', power_unconfirmed: 'Príkaz bol prijatý, ale nový stav sa nepodarilo overiť. Skontrolujte obrazovku; príkaz sa neopakoval.',
     display: 'Obrazovka', settings: 'Pripojenie SICP', address: 'Adresa tohto zariadenia',
     monitor: 'ID monitora', save: 'Uložiť', read: 'Načítať stav', update: 'Obnoviť povolenie',
     model: 'Model', source: 'Zdroj', power: 'Napájanie', on: 'Zapnuté', off: 'Vypnuté',
@@ -24,6 +25,7 @@ const labels = {
     display_busy: 'Prebieha iná požiadavka na obrazovku.',
   },
   en: {
+    powerOn: 'Power on', powerOff: 'Power off', powerConfirm: 'Send the power command? Power off may interrupt QEX and web access.', powerHelp: 'Power commands require a separate one-time permission in TV settings. The remote control may be needed to power the display back on.', power_not_armed: 'Allow one power command on the TV.', power_confirmed: 'SICP confirmed the requested power state.', power_unconfirmed: 'Command acknowledged but the new state could not be verified. Check the display; the command was not repeated.',
     display: 'Display', settings: 'SICP connection', address: 'This device address',
     monitor: 'Monitor ID', save: 'Save', read: 'Read display status', update: 'Refresh approval',
     model: 'Model', source: 'Source', power: 'Power', on: 'On', off: 'Off',
@@ -175,7 +177,12 @@ export function mountDisplay(root, { request, language }) {
       }, !config.qexArmed),
       button('parksnow', () => perform(async () => (await request('/display/parksnow', 'POST')).result)),
     );
-    actions.append(controls);
+    actions.append(controls, node('p', t('powerHelp')));
+    for (const [label, command] of [['powerOn', 'on'], ['powerOff', 'off']]) controls.append(button(label, () => {
+      if (!window.confirm(t('powerConfirm'))) return;
+      config.powerArmed = false;
+      perform(async () => (await request('/display/power/' + command, 'POST')).result);
+    }, !config.powerArmed));
     if (reading) {
       const metrics = node('dl', '', 'metrics');
       const source = reading.source === 0x18 ? 'Custom' : `0x${reading.source.toString(16).padStart(2, '0')}`;

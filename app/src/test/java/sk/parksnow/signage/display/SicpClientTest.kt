@@ -57,6 +57,26 @@ class SicpClientTest {
         }
     }
 
+    @Test fun documentedPowerOffIsWrittenOnceAndConfirmedByRead() {
+        withDisplay(listOf(probe().first(),
+            Exchange("06 01 00 18 01 1E", hex("06 01 00 00 06 01")),
+            Exchange("05 01 00 19 1D", hex("06 01 00 19 01 1F")))) {
+            assertEquals(true, it.setPower(false))
+        }
+    }
+    @Test fun powerOnMismatchIsUnconfirmedWithoutRetry() {
+        withDisplay(listOf(probe().first(),
+            Exchange("06 01 00 18 02 1D", hex("06 01 00 00 06 01")),
+            Exchange("05 01 00 19 1D", hex("06 01 00 19 01 1F")))) {
+            assertEquals(false, it.setPower(true))
+        }
+    }
+    @Test fun powerRejectsWrongModelWithoutWriting() {
+        withDisplay(listOf(probe("OTHER").first())) {
+            assertEquals("wrong_display", assertThrows(SicpFailure::class.java) { it.setPower(false) }.code)
+        }
+    }
+
     private fun probe(model: String = "55BDL4650D/00") = listOf(
         Exchange("06 01 00 A1 00 A6", SicpFrame.encode(1, intArrayOf(0xa1, *model.map(Char::code).toIntArray()))),
         Exchange("05 01 00 19 1D", hex("06 01 00 19 02 1C")),

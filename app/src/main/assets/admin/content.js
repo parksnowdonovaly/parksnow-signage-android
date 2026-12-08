@@ -1,3 +1,4 @@
+import { playbackButtons } from '/assets/device.js';
 const words = {
   sk: {
     addContent: 'Pridať obsah', playbackOverview: 'Prehľad prehrávania', countMedia: 'Počet položiek', actionsMedia: 'Akcie', formatMedia: 'Formát', editMedia: 'Upraviť', cancelMedia: 'Zrušiť', availability: 'Platnosť', always: 'Bez obmedzenia', activeMedia: 'Zapnuté', inactiveMedia: 'Vypnuté', media: 'Médiá', playlists: 'Playlisty', schedule: 'Harmonogram', needToken: 'Prihláste sa do ParkSnow.',
@@ -307,6 +308,7 @@ export function mountContent(root, { request, uploadRequest, language }) {
     filters.append(field(t('search'), search, 'search', value => { search = value; list(); }),
       select(t('media'), type, [['', t('all')], ['image/', t('images')], ['video/', t('videos')]],
         value => { type = value; list(); }));
+    const reload = button(t('reload'), load); reload.disabled = working || Boolean(uploadInfo); filters.append(reload);
     area.append(filters, grid);
     list();
     return area;
@@ -314,11 +316,37 @@ export function mountContent(root, { request, uploadRequest, language }) {
 
   function mediaCard(item) {
     const card = el('article', '', 'media-row');
-    const editable = { title: item.title, enabled: item.enabled, from: item.from, until: item.until };
+    card.dataset.mediaId = item.id;
+    card.draggable = !working && !uploadInfo && !program.playlists.length;
+    card.addEventListener('dragstart', event => { draggedMedia = item.id; event.dataTransfer.setData('text/plain', item.id); });
+    card.addEventListener('dragend', () => { draggedMedia = undefined; });
+    card.addEventListener('dragover', event => { if (draggedMedia) event.preventDefault(); });
+    card.addEventListener('drop', event => {
+      if (!draggedMedia) return;
+      event.preventDefault(); event.stopPropagation();
+      const from = media.findIndex(row => row.id === draggedMedia), to = media.indexOf(item);
+      draggedMedia = undefined; moveMedia(from, to);
+    });
+    const editable = { title: item.title, enabled: item.enabled, from: item.from, until: item.until,
+      seconds: item.seconds, days: item.days, start: item.start, end: item.end, order: item.order };
     const fields = el('div', '', 'fields');
     fields.append(field(t('title'), item.title, 'text', value => { editable.title = value; }),
       field(t('from'), item.from, 'date', value => { editable.from = value; }),
       field(t('until'), item.until, 'date', value => { editable.until = value; }));
+    if (item.mimeType.startsWith('image/')) {
+      const duration = field(t('duration'), item.seconds || 8, 'number', value => { editable.seconds = Number(value); });
+      duration.querySelector('input').min = 1; duration.querySelector('input').max = 300; fields.append(duration);
+    }
+    fields.append(field(t('start'), item.start || '', 'time', value => { editable.start = value; }),
+      field(t('end'), item.end || '', 'time', value => { editable.end = value; }));
+    const days = el('fieldset', '', 'days'); days.append(el('legend', t('days')));
+    t('weekdays').forEach((day, offset) => {
+      days.append(field(day, (editable.days || [1,2,3,4,5,6,7]).includes(offset + 1), 'checkbox', checked => {
+        const selected = editable.days || [1,2,3,4,5,6,7];
+        editable.days = checked ? [...selected, offset + 1] : selected.filter(value => value !== offset + 1);
+      }));
+    });
+    fields.append(days, el('p', language() === 'sk' ? 'Prázdny začiatok aj koniec: celý deň. Nočný interval patrí ku dňu začiatku.' : 'Leave both times empty for all day. Overnight intervals belong to their starting day.'));
     const preview = el('div', '', 'preview');
     preview.append(mediaIcon(button(t('preview'), async event => {
       const trigger = event.currentTarget;
@@ -347,12 +375,16 @@ export function mountContent(root, { request, uploadRequest, language }) {
         trigger.disabled = false;
       }
     }), 'preview', true));
-    const info = el('p', `${item.mimeType} · ${new Intl.NumberFormat(language()).format(item.bytes)} B`, 'media-info');
+    const metadata = item.details || {};
+    const info = el('p', [item.mimeType, `${(item.bytes / 1024 ** 2).toFixed(1)} MiB`,
+      metadata.width > 0 ? `${metadata.width} × ${metadata.height}` : '',
+      metadata.durationMs > 0 ? `${(metadata.durationMs / 1000).toFixed(1)} s` : ''].filter(Boolean).join(' · '), 'media-info');
     const details = el('div', '', 'media-details');
     details.append(preview, el('strong', item.title), info);
     const availability = el('div', '', 'media-availability');
     const dates = [item.from, item.until].map(value => value || '…');
     availability.append(el('strong', item.from || item.until ? dates.join(' → ') : t('always')));
+    availability.append(el('small', [(item.days || [1,2,3,4,5,6,7]).map(day => t('weekdays')[day - 1]).join(' · '), item.start && item.end ? `${item.start}–${item.end}` : ''].filter(Boolean).join(' / ')));
     const dialog = el('dialog', '', 'media-dialog');
     const heading = el('h2', t('editMedia'));
     heading.id = 'edit-' + item.id;
@@ -376,6 +408,37 @@ export function mountContent(root, { request, uploadRequest, language }) {
     toggle.setAttribute('aria-label', `${t('enabled')} · ${item.title}`);
     const actions = el('div', '', 'actions media-actions');
     actions.append(mediaIcon(button(t('editMedia'), () => dialog.showModal()), 'edit', true));
+    const download = button(language() === 'sk' ? 'Stiahnuť' : 'Download', async () => {
+      let writable;
+      try {
+        if (window.showSaveFilePicker) {
+          const handle = await window.showSaveFilePicker({ suggestedName: item.title.replace(/[\\/:*?"<>|]/g, '_') + '.' + item.id.split('.').at(-1) });
+          writable = await handle.createWritable();
+        } else if (item.bytes > 128 * 1024 ** 2) {
+          throw new Error('large_download');
+        }
+        download.disabled = true;
+        const response = await request(`/media/${item.id}/file`, 'GET', undefined, true);
+        if (writable) { await response.body.pipeTo(writable); writable = undefined; }
+        else {
+          const url = URL.createObjectURL(await response.blob());
+          const link = el('a'); link.href = url; link.download = item.id; link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+      } catch (error) {
+        if (writable) await writable.abort().catch(() => {});
+        if (error.name !== 'AbortError') notify(error.message === 'large_download'
+          ? (language() === 'sk' ? 'Na stiahnutie veľkého súboru použite Chrome alebo Edge s prístupom na uloženie súboru.' : 'For large downloads use Chrome or Edge with file saving access.') : errorText(error), true);
+      } finally { download.disabled = false; }
+    });
+    actions.append(mediaIcon(download, 'download', true));
+    if (!program.playlists.length) {
+      const index = media.indexOf(item);
+      const up = button('↑', () => moveMedia(index, index - 1)); up.title = t('up'); up.setAttribute('aria-label', t('up')); up.disabled = index === 0;
+      const down = button('↓', () => moveMedia(index, index + 1)); down.title = t('down'); down.setAttribute('aria-label', t('down')); down.disabled = index === media.length - 1;
+      up.textContent = t('up'); down.textContent = t('down');
+      actions.append(mediaIcon(up, 'up', true), mediaIcon(down, 'down', true));
+    }
     card.append(details, availability, el('span', item.mimeType.split('/').at(-1).toUpperCase(), 'media-format'),
       toggle, actions, dialog);
     return card;
@@ -400,6 +463,19 @@ export function mountContent(root, { request, uploadRequest, language }) {
         render();
       }
     }
+  }
+
+  let draggedMedia;
+  async function moveMedia(from, to) {
+    if (working || uploadInfo || from < 0 || to < 0 || to >= media.length || from === to) return;
+    const ordered = [...media]; ordered.splice(to, 0, ordered.splice(from, 1)[0]);
+    const nonce = loadId; working = true; render();
+    try {
+      const next = await request('/media/order', 'PUT', { revision: program.revision, ids: ordered.map(item => item.id) });
+      if (nonce !== loadId) return;
+      media = ordered; program = next; notify(t('saved'));
+    } catch (error) { if (nonce === loadId) notify(errorText(error), true); }
+    finally { if (nonce === loadId) { working = false; render(); } }
   }
 
   function reorder(list, from, to) {
@@ -544,7 +620,7 @@ export function mountContent(root, { request, uploadRequest, language }) {
       root.append(working ? el('p', t('loadingContent')) : button(t('reload'), load));
       return;
     }
-    if (tab !== 'media') {
+    if (tab !== 'media' && !(tab === 'schedule' && !program.playlists.length)) {
       const actions = el('div', '', 'actions');
       const mark = el('span', t('unsaved'), 'dirty-mark');
       mark.hidden = !dirty;
@@ -559,8 +635,8 @@ export function mountContent(root, { request, uploadRequest, language }) {
     }
     const section = el('fieldset', '', 'feature-content');
     section.disabled = working;
-    const view = tab === 'media' ? mediaView() : tab === 'playlists' ? playlistView() : scheduleView();
-    if (tab === 'media') header.append(view.querySelector('.media-upload > button'));
+    const view = tab === 'media' || (tab === 'schedule' && !program.playlists.length) ? mediaView() : tab === 'playlists' ? playlistView() : scheduleView();
+    if (tab === 'media') header.append(playbackButtons({ request, language, onError: text => notify(text, Boolean(text)) }), view.querySelector('.media-upload > button'));
     section.append(view);
     root.append(section);
     if (uploadInfo) paintUpload();

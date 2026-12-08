@@ -36,6 +36,26 @@ internal object DisplayGate {
     }
 }
 
+internal object PowerGate {
+    private val expires = MutableStateFlow(0L)
+    val expiresAt = expires.asStateFlow()
+
+    fun arm() {
+        expires.value = SystemClock.elapsedRealtime() + 120_000L
+    }
+
+    fun disarm() {
+        expires.value = 0L
+    }
+
+    fun armed() = expires.value > SystemClock.elapsedRealtime()
+
+    fun consume(): Boolean {
+        val deadline = expires.value
+        return deadline > SystemClock.elapsedRealtime() && expires.compareAndSet(deadline, 0L)
+    }
+}
+
 internal object DisplayActions {
     private val main = Handler(Looper.getMainLooper())
     private var foreground = WeakReference<Activity>(null)

@@ -438,3 +438,18 @@ body.signed-out { color-scheme:dark; color:#edf7ff; background:#081d2b; }
 #maintenance-view .field { max-width: 46rem; }
 #maintenance-view dialog { max-width: min(90vw, 36rem); color: var(--text); }
 #maintenance-view dialog::backdrop { background: #0008; }
+
+.playback-controls { flex-wrap: wrap; gap: .5rem; }
+.playback-controls button { display: inline-flex; align-items: center; gap: .5rem; }
+#device-metrics dd { overflow-wrap: anywhere; }
+#device-settings .fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+
+.media-availability small { display:block; color:var(--muted); margin-top:6px; overflow-wrap:anywhere; }
+.media-actions { gap:6px; }
+
+#device-settings .fields { display:grid; align-items:start; gap:20px; }
+.media-row .media-actions { grid-column:5; grid-row:1; display:flex; flex-wrap:nowrap; justify-content:flex-end; }
+.media-row .media-actions button { min-width:34px; padding:7px; }
+@media (max-width:550px) { .media-row .media-actions { grid-column:1/-1; grid-row:auto; justify-content:flex-start; } }
+
+.media-section { --columns:minmax(0,1.7fr) minmax(0,1.1fr) 65px 70px 164px; }

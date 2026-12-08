@@ -40,7 +40,7 @@
       </div>
     </aside>
     <main>
-      <header class="topbar"><span data-i18n="device">Lokálne zariadenie</span><span class="status" id="status" data-state="idle" role="status">Odpojené</span></header>
+      <header class="topbar"><span id="device-name">Lokálne zariadenie</span><span class="status" id="status" data-state="idle" role="status">Odpojené</span></header>
       <div class="content">
         <section id="overview" aria-labelledby="overview-title" hidden>
           <div class="section-head overview-banner">
@@ -52,6 +52,8 @@
             <div><dt data-i18n="port">Port HTTPS</dt><dd id="port">—</dd></div>
             <div><dt data-i18n="uptime">Doba behu servera</dt><dd id="uptime">—</dd></div>
           </dl>
+          <dl id="device-metrics" class="metrics"></dl>
+          <div id="overview-player"></div><p id="player-message" role="status"></p>
           <p class="updated" id="updated" hidden></p>
           <div class="quick-links" id="quick-links" hidden>
             <a href="#media"><span class="nav-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4m-5-7h.01"/></svg></span><strong data-i18n="media">Médiá</strong><span aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6m-8 0h8v8"/></svg></span></a>
@@ -60,9 +62,11 @@
         </section>
         <section id="content-view" class="content-stack" hidden></section>
         <section id="display-view" class="content-stack" hidden></section>
+        <section id="rotation-settings" class="content-stack" hidden></section>
         <section id="announcements-view" class="content-stack" hidden></section>
         <section id="settings-view" class="content-stack" hidden>
           <h1 data-i18n="navSettings">Nastavenia</h1>
+          <div id="device-settings"></div>
           <div class="panel content-stack preferences">
             <label><span data-i18n="language">Jazyk</span>
               <select id="language"><option value="sk">Slovenčina</option><option value="en">English</option></select>
@@ -94,5 +98,8 @@
   <template id="icon-plus"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></template>
   <template id="icon-edit"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 4-1 12-12-3-3L5 16l-1 4Zm11-14 3 3"/></svg></template>
   <template id="icon-preview"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg></template>
+<template id="icon-download"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17v3h16v-3M12 3v12m-5-5 5 5 5-5"/></svg></template>
+<template id="icon-up"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></template>
+<template id="icon-down"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></template>
 </body>
 </html>

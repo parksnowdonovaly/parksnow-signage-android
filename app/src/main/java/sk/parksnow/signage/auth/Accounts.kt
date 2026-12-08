@@ -78,6 +78,13 @@ internal class Accounts(context: Context) {
         username
     }
 
+    fun changePassword(actor: Account, password: String) = synchronized(lock) {
+        val existing = read()
+        require(existing.any { it.account == actor })
+        val replacement = newAccount(actor.username, password, actor.role)
+        write(existing.map { if (it.account.username == actor.username) replacement else it })
+    }
+
     private fun newAccount(username: String, password: String, role: Role): Secret {
         val account = Account(normalized(username), role)
         require(password.length in 12..MAX_PASSWORD_LENGTH && password.isNotBlank())

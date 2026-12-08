@@ -27,6 +27,7 @@ internal class LocalMediaStore(context: Context) {
     private val directory = File(context.noBackupFilesDir, "media")
     private val appContext = context.applicationContext
     private val resolver = context.contentResolver
+    private val deviceSettings = sk.parksnow.signage.settings.DeviceSettings(context)
 
     suspend fun list(): List<LocalMedia> = withContext(Dispatchers.IO) { readMedia() }
 
@@ -113,7 +114,8 @@ internal class LocalMediaStore(context: Context) {
     }
 
     private fun checkCapacity(incoming: Long, alreadyUsed: Long) {
-        if (incoming > MEDIA_LIMIT_BYTES - alreadyUsed || incoming > directory.usableSpace - RESERVE_BYTES) {
+        val settings = deviceSettings
+        if (incoming > settings.mediaLimitBytes - alreadyUsed || incoming > directory.usableSpace - settings.reserveBytes) {
             throw MediaCapacityException()
         }
     }
@@ -154,8 +156,6 @@ internal class LocalMediaStore(context: Context) {
     companion object {
         private val importLock = Mutex()
         private val MEDIA_NAME = Regex("[0-9]{13}-[0-9a-f-]{36}\\.(mp4|jpg|png|webp)")
-        private const val MEDIA_LIMIT_BYTES = 16L * 1024 * 1024 * 1024
-        private const val RESERVE_BYTES = 2L * 1024 * 1024 * 1024
         private val INBOX_EXTENSIONS = setOf("mp4", "jpg", "jpeg", "png", "webp")
         private const val MAX_IMAGE_BYTES = 32L * 1024 * 1024
         private const val MAX_IMAGE_PIXELS = 12_000_000L

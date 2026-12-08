@@ -1,0 +1,27 @@
+# Stav pôvodného zadania – 8. december 2026
+
+| Oblasť | Implementované v APK | Čo sa ešte musí overiť alebo dokončiť |
+| --- | --- | --- |
+| Samostatnosť | Lokálny server, admin assets/fonty, účty, konfigurácia, médiá a prehrávač; bez CDN | Internet potrebuje len kontrola/stiahnutie vydania |
+| Médiá | MP4 cez Media3, JPG/PNG/WebP, slučka, prednačítanie, metadáta, streamovaný import a export, mazanie/premenovanie | 4K H.264/H.265 a prechody na reálnom dekodéri Philipsu |
+| Plánovanie | Priamy plán, drag/drop a šípky, aktivita, dĺžka obrázkov, dátumy, dni a nočné intervaly | Hodiny zariadenia a reálne časové pásmo pri nasadení |
+| Obsah | Lokálne hodiny vrátane zaradenia medzi médiá; slovenské/anglické oznamy, urgentné a vložené režimy | Vizuálny test pri 3840 × 2160 na cieľovom paneli |
+| Prevádzka | Automatický server/prehrávanie pri otvorení, boot podľa oprávnení, pauza/obnova, 15-sekundové checkpointy, preskakovanie chýb a opakovanie po 60 s | Boot, uspatie, tvrdý výpadok napájania a dlhodobá prevádzka Philips/QEX |
+| Web | Prihlásenie, responzívny vzhľad, SK/EN, svetlý/tmavý/systémový režim, lokálne logo a fonty, kredity | Presná vizuálna zhoda všetkých ďalších obrazoviek Anthiasu sa netvrdí |
+| Bezpečnosť | Prvotný kód, PBKDF2, Admin/Editor, HTTPS, Bearer v pamäti, kontroly Origin/CSP, limity vstupov/pokusov, zmena hesla s revokáciou relácií | Reálny certifikát treba dôverovať po kontrole odtlačku |
+| Zariadenie | Názov, port po reštarte, boot, zvuk, limity, rezerva, stav RAM/úložiska/IP/rozlíšenia; priame ovládanie aktívneho prehrávača | Žiadne root, Device Owner, zmeny launcheru či konfigurácie QEX |
+| Philips | Model/power/source GET; jednorazovo schválený Custom; zdokumentovaný power on/off s vlastným lokálnym povolením | Test firmvéru; návrat QEX→ParkSnow je zatiaľ používateľská akcia cez notifikáciu |
+| Podiel reklamného času | Uloženie percent, cyklu, dní/času a deterministický výpočet slotov; vynútené vypnutie | Automatické vykonávanie, spoľahlivý obojsmerný prechod, manuálny override a meranie skutočne viditeľného QEX vyžadujú podporované a overené rozhranie. Plán sa nevykazuje ako odvysielaná reklama |
+| Aktualizácie | GitHub Stable/Beta, streamované APK, digest a kryptografický podpis, kontrola balíka/verzie, lokálne systémové potvrdenie, záloha a obnoviteľný stav | Repozitár a distribučný podpisový kľúč zatiaľ nie sú nastavené. Úspešná systémová inštalácia sa musí potvrdiť; emulátor predtým zobrazil potvrdenie, ale Play Protect inštaláciu odmietol |
+| Obnova a diagnostika | Šifrovaný export/restore, migrácia starších konfiguračných polí, transakčný žurnál, technický export a ohraničené logy | Automatický downgrade APK sa nesľubuje; samostatná aktualizácia web assets je zatiaľ architektonicky oddelená budúca funkcia |
+
+Stav viditeľnosti Android aktivity nie je dôkazom fyzicky zobrazeného zdroja na profesionálnom paneli. Aplikácia nevytvára vymyslené výkazy QEX. Automatické striedanie nemožno aktivovať ani priamou API požiadavkou. Žiadny výsledok emulátora nepotvrdzuje vlastnosti Philipsu.
+
+## Overenie tejto etapy
+
+- Debug aj release APK sa zostavili; Android lint prešiel.
+- 30 jednotkových testov: intervaly, rotácia oznamov, SICP TCP simulácia vrátane napájania, časový podiel a rozsahy sťahovania.
+- 14 instrumentačných testov prešlo na ARM64 Android TV emulátore API 36. Zahŕňajú video slučku, obrázok, pauzu/pokračovanie, odmietnutie ovládania v pozadí, oznamy, hodiny, limity, metadáta, priame poradie, nočný interval, bezpečnosť nastavení, blokáciu striedania, zálohy a zmenu hesla.
+- Test reálnych podpisových APK bol v tejto sade preskočený, pretože vyžaduje samostatné fixtures zo `scripts/test-apk-validation.sh`; jeho implementácia sa v tejto etape nemenila.
+- Skutočný Chrome nad HTTPS serverom v emulátore: mobilný aj desktopový rozmer, SK/EN, nastavenia, zablokované napájanie bez povolenia, vypnutý plán podielov, upload dvoch súborov, poradie, dĺžka obrázka, ovládanie a zmena hesla. Originál a čiastočný HTTP prenos sa porovnali s bajtami zdrojového videa.
+- Fyzický Philips ani jeho QEX neboli ovládané. Android 11 sa v tejto etape nespúšťal na samostatnom emulátore; rozhodujúce overenie cieľového hardvéru zostáva na záver.

@@ -43,6 +43,7 @@ internal class ContentApi(private val repository: ContentRepository, private val
                 Method.POST -> upload(request)
                 else -> methods("GET, POST")
             }
+            "/api/v1/media/order" -> if (request.method == Method.PUT) json(Status.OK, repository.order(body(request))) else methods("PUT")
             "/api/v1/program" -> when (request.method) {
                 Method.GET -> json(Status.OK, repository.program())
                 Method.PUT -> json(Status.OK, repository.saveProgram(body(request), canEditSchedule = role == Role.ADMIN))
@@ -81,7 +82,9 @@ internal class ContentApi(private val repository: ContentRepository, private val
         val match = MEDIA_ROUTE.matchEntire(request.uri) ?: return null
         val id = match.groupValues[1]
         if (match.groupValues[2].isNotEmpty()) {
-            return if (request.method == Method.GET) preview(repository.file(id)) else methods("GET")
+            if (request.method != Method.GET) return methods("GET")
+            val media = repository.file(id)
+            return if (match.groupValues[2] == "/file") download(request, media) else preview(media)
         }
         return when (request.method) {
             Method.PUT -> json(Status.OK, repository.setMedia(id, MediaSettings.read(body(request))))
@@ -131,6 +134,28 @@ internal class ContentApi(private val repository: ContentRepository, private val
         }
         return request.headers["content-length"]?.toLongOrNull()?.takeIf { it > 0 }
             ?: throw RequestError(Status.LENGTH_REQUIRED, "length_required")
+    }
+
+    private fun download(request: IHTTPSession, entry: LocalMedia): Response {
+        val size = entry.file.length()
+        val range = request.headers["range"]?.let { header ->
+            try { ByteRange.parse(header, size) }
+            catch (_: IllegalArgumentException) {
+                return problem(Status.RANGE_NOT_SATISFIABLE, "invalid_range").apply { addHeader("Content-Range", "bytes */$size") }
+            }
+        }
+        val input = entry.file.inputStream()
+        try { input.channel.position(range?.first ?: 0L) }
+        catch (error: IOException) { input.close(); throw error }
+        return NanoHTTPD.newFixedLengthResponse(if (range == null) Status.OK else Status.PARTIAL_CONTENT,
+            entry.mimeType, input, range?.length ?: size).apply {
+            closeConnection(true)
+            addHeader("Cache-Control", "no-store")
+            addHeader("X-Content-Type-Options", "nosniff")
+            addHeader("Accept-Ranges", "bytes")
+            addHeader("Content-Disposition", "attachment; filename=\"${entry.file.name}\"")
+            if (range != null) addHeader("Content-Range", "bytes ${range.first}-${range.last}/$size")
+        }
     }
 
     private fun preview(entry: LocalMedia): Response {
@@ -213,6 +238,6 @@ internal class ContentApi(private val repository: ContentRepository, private val
 
     companion object {
         private const val TAG = "ParkSnowContent"
-        private val MEDIA_ROUTE = Regex("/api/v1/media/([0-9]{13}-[0-9a-f-]{36}\\.(?:mp4|jpg|png|webp))(/preview)?")
+        private val MEDIA_ROUTE = Regex("/api/v1/media/([0-9]{13}-[0-9a-f-]{36}\\.(?:mp4|jpg|png|webp))(/preview|/file)?")
     }
 }

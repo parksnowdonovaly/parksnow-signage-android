@@ -37,3 +37,7 @@ Všetky dátové trasy vyžadujú reláciu. Po úspešnom prihlásení posielajt
 Ovládanie displeja opisuje [Philips SICP a ručné prepínanie](philips-sicp.md).
 
 Správu médií, playlistov a harmonogramov opisuje [dokumentácia obsahu](media-program.md).
+
+## Rozšírené funkcie zariadenia
+
+Nastavenia, stav a ovládanie prehrávača, zmena vlastného hesla a zablokovaný plán podielov sú popísané v [Zariadenie a prehrávanie](device-and-playback.md). Streamovaný export súborov a priame poradie sú v [Pláne médií](media-program.md). Napájanie SICP má samostatné jednorazové lokálne povolenie, pozri [Philips SICP](philips-sicp.md).

@@ -14,6 +14,14 @@ internal data class DisplayReading(val model: String, val powered: Boolean, val 
 internal class SicpClient(private val host: String, private val monitorId: Int, private val port: Int = 5000) {
     fun read(): DisplayReading = DisplayReading(model(), powered(), source())
 
+    /** SICP v1.99 §4.1.3: 0x18, 01 off / 02 on. ACK alone is not confirmation of the physical state. */
+    fun setPower(on: Boolean): Boolean {
+        if (!SUPPORTED_MODEL.matches(model())) throw SicpFailure("wrong_display")
+        exchange(0x18, if (on) 0x02 else 0x01, response = CONTROL)
+        // A powered-down Android device may stop accepting TCP. Never repeat the write.
+        return try { powered() == on } catch (_: SicpFailure) { false }
+    }
+
     fun returnToCustom(): DisplayReading {
         val before = read()
         if (!SUPPORTED_MODEL.matches(before.model)) throw SicpFailure("wrong_display")

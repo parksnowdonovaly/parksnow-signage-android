@@ -1,3 +1,5 @@
+import { mountRotation } from '/assets/rotation.js';
+import { mountDeviceSettings, deviceMetrics, playbackButtons } from '/assets/device.js';
 import { maintenanceText, mountMaintenance } from '/assets/maintenance.js';
 
 import { contentText, mountContent } from '/assets/content.js';
@@ -50,6 +52,8 @@ let errorKey;
 let snapshot;
 let checkedAt;
 const t = key => messages[language][key] ?? contentText(language, key) ?? accountText(language, key) ?? displayText(language, key) ?? maintenanceText(language, key);
+const rotation = mountRotation(element('rotation-settings'), { request, language: () => language });
+const deviceSettings = mountDeviceSettings(element('device-settings'), { request, language: () => language });
 const contentTabs = new Set(['media', 'playlists', 'schedule']);
 const content = mountContent(element('content-view'), { request, uploadRequest, language: () => language });
 
@@ -98,7 +102,7 @@ async function request(path, method = 'GET', data, binary = false, authenticated
     body: data === undefined ? undefined : JSON.stringify(data),
     cache: 'no-store',
     credentials: 'omit',
-    signal: AbortSignal.timeout(path.startsWith('/maintenance') ? 60000 : path.startsWith('/display') ? 16000 : 10000),
+    signal: path.endsWith('/file') ? undefined : AbortSignal.timeout(path.startsWith('/maintenance') ? 60000 : path.startsWith('/display') ? 16000 : 10000),
   });
   if (authenticated && response.status === 401) {
     if (token === credential) clearConnection('rejected');
@@ -139,6 +143,9 @@ function render() {
   element('error').hidden = !errorKey;
   element('error').textContent = errorKey ? t(errorKey) : '';
   element('refresh').disabled = !token || Boolean(currentRequest);
+  deviceMetrics(element('device-metrics'), snapshot, language);
+  element('device-name').textContent = snapshot?.deviceName || t('device');
+  element('overview-player').replaceChildren(playbackButtons({ request, language: () => language, onError: message => { element('player-message').textContent = message; } }));
   element('version').textContent = snapshot?.version || '—';
   element('port').textContent = snapshot?.port ?? '—';
   element('uptime').textContent = snapshot ? formatUptime(snapshot.uptimeSeconds) : '—';
@@ -239,6 +246,7 @@ function updateNavigation() {
   const users = canOpen && view === 'users';
   const displayOpen = canOpen && view === 'display';
   const settings = view === 'settings';
+  deviceSettings.show(settings && admin);
   const notices = view === 'announcements';
   element('announcements-view').hidden = !notices;
   announcements.show(notices, Boolean(user));
@@ -254,6 +262,8 @@ function updateNavigation() {
   accounts.show(users ? view : '', user);
   element('display-view').hidden = !displayOpen;
   display.show(displayOpen, admin);
+  element('rotation-settings').hidden = !displayOpen;
+  rotation.show(displayOpen && admin);
   for (const link of document.querySelectorAll('.nav-link')) {
     if (link.hash === section) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');

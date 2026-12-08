@@ -19,6 +19,21 @@ import sk.parksnow.signage.R
 
 @Composable
 internal fun DisplayControls() {
+    val slovak = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "sk"
+    var powerConfirming by remember { mutableStateOf(false) }
+    val powerExpiry by PowerGate.expiresAt.collectAsState()
+    var powerNow by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    LaunchedEffect(powerExpiry) { powerNow = SystemClock.elapsedRealtime(); if (powerExpiry > powerNow) { delay(powerExpiry - powerNow); powerNow = SystemClock.elapsedRealtime() } }
+    Button(onClick = { if (powerExpiry > powerNow) PowerGate.disarm() else powerConfirming = true }) {
+        Text(if (powerExpiry > powerNow) { if (slovak) "Zrušiť povolenie napájania" else "Cancel power permission" }
+            else { if (slovak) "Povoliť jeden príkaz napájania" else "Allow one power command" })
+    }
+    if (powerConfirming) AlertDialog(onDismissRequest = { powerConfirming = false },
+        title = { Text(if (slovak) "Napájanie obrazovky" else "Display power") },
+        text = { Text(if (slovak) "Na dve minúty povolíte jeden príkaz zapnutia alebo vypnutia z webu. Vypnutie môže prerušiť aj QEX a sieťové pripojenie. Majte pripravený ovládač na zapnutie obrazovky."
+            else "Allow one on/off command from the web for two minutes. Power off may interrupt QEX and network access. Keep the remote control available to power the display back on.") },
+        confirmButton = { TextButton(onClick = { PowerGate.arm(); powerConfirming = false }) { Text(stringResource(R.string.display_confirm)) } },
+        dismissButton = { TextButton(onClick = { powerConfirming = false }) { Text(stringResource(android.R.string.cancel)) } })
     var confirming by remember { mutableStateOf(false) }
     val expires by DisplayGate.expiresAt.collectAsState()
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }

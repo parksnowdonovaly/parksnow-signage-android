@@ -12,6 +12,7 @@ internal class LocalApiServer(
     private val display: DisplayApi? = null,
     private val notices: NoticeApi? = null,
     private val maintenance: MaintenanceApi? = null,
+    private val device: DeviceApi? = null,
     private val status: () -> String,
 ) : NanoHTTPD(port) {
     init {
@@ -43,6 +44,7 @@ internal class LocalApiServer(
                 .apply { addHeader("WWW-Authenticate", "Bearer") }
         }
         auth?.protectedEndpoint(session, account)?.let { return it }
+        device?.serve(session, account)?.let { return it }
         maintenance?.serve(session, account)?.let { return it }
         display?.serve(session, account)?.let { return it }
         notices?.serve(session)?.let { return it }

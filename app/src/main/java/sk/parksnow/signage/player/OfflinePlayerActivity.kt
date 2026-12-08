@@ -6,6 +6,8 @@ import android.os.SystemClock
 import android.text.TextUtils
 import sk.parksnow.signage.content.Notice
 import sk.parksnow.signage.content.Notices
+import sk.parksnow.signage.maintenance.PlaybackTelemetry
+import sk.parksnow.signage.settings.DeviceSettings
 import android.os.Bundle
 import android.util.Log
 import android.view.View
@@ -51,6 +53,8 @@ class OfflinePlayerActivity : ComponentActivity() {
     private var player: ExoPlayer? = null
     private var loading: Job? = null
     private var resumed = false
+    private var userPaused = false
+    private var lastCheckpoint = 0L
     private var resumeId: String? = null
     private var resumePositionMs = 0L
     private var applied: List<PlaybackEntry>? = null
@@ -61,6 +65,7 @@ class OfflinePlayerActivity : ComponentActivity() {
     private var pausedAt: Long? = null
     private var skipInterruptedItem = false
     private val failedIds = mutableSetOf<String>()
+    private var lastMediaFailure = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,8 +74,9 @@ class OfflinePlayerActivity : ComponentActivity() {
         setContentView(R.layout.offline_player)
         playerView = findViewById(R.id.offline_player)
         emptyView = findViewById(R.id.player_message)
-        resumeId = savedInstanceState?.getString(STATE_MEDIA_ID)
-        resumePositionMs = savedInstanceState?.getLong(STATE_POSITION_MS) ?: 0L
+        val checkpoint = getSharedPreferences("playback-resume", MODE_PRIVATE)
+        resumeId = savedInstanceState?.getString(STATE_MEDIA_ID) ?: checkpoint.getString(STATE_MEDIA_ID, null)
+        resumePositionMs = (savedInstanceState?.getLong(STATE_POSITION_MS) ?: checkpoint.getLong(STATE_POSITION_MS, 0L)).coerceAtLeast(0L)
     }
 
     override fun onStart() {
@@ -82,12 +88,22 @@ class OfflinePlayerActivity : ComponentActivity() {
         loading = lifecycleScope.launch {
             val notices = Notices(applicationContext)
             val repository = ContentRepository(applicationContext)
-            val seconds = intent.getIntExtra(IMAGE_DURATION_SECONDS, 8).coerceIn(1, 300)
+            val settings = DeviceSettings(applicationContext)
             while (isActive) {
                 if (!resumed) {
                     delay(PROGRAM_POLL_MS)
                     continue
                 }
+                if (failedIds.isNotEmpty() && SystemClock.elapsedRealtime() - lastMediaFailure >= 60_000) {
+                    failedIds.clear()
+                    applied = null
+                }
+                player?.volume = if (settings.muted) 0f else 1f
+                PlaybackTelemetry.positionMs = player?.currentPosition ?: 0
+                PlaybackTelemetry.playing = player?.isPlaying == true && activeNotice == null
+                if (SystemClock.elapsedRealtime() - lastCheckpoint >= 15_000) checkpoint()
+                if (userPaused) { delay(PROGRAM_POLL_MS); continue }
+                val seconds = getSharedPreferences("offline-player", MODE_PRIVATE).getInt("image-seconds", 8)
                 cachedNotices = withContext(Dispatchers.IO) {
                     try {
                         notices.all()
@@ -111,6 +127,9 @@ class OfflinePlayerActivity : ComponentActivity() {
                     continue
                 }
                 desired = entries
+                if (settings.clockEnabled && desired.isNotEmpty()) cachedNotices = cachedNotices.filterNot { it.id == "parksnow-clock" } + Notice(
+                    "parksnow-clock", "Hodiny", "", "", "", "info", "interleave",
+                    settings.clockSeconds, settings.clockEvery, true, null, null)
                 updateNotice()
                 if (activeNotice != null) {
                     delay(1_000)
@@ -130,7 +149,8 @@ class OfflinePlayerActivity : ComponentActivity() {
         pausedAt = null
         resumed = true
         sk.parksnow.signage.maintenance.PlaybackTelemetry.visible = hasWindowFocus()
-        if (activeNotice == null) player?.play()
+        PlaybackControl.handler = ::command
+        if (activeNotice == null && !userPaused) player?.play()
         clockView?.onResume()
         val insets = WindowCompat.getInsetsController(window, window.decorView)
         insets.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -140,13 +160,16 @@ class OfflinePlayerActivity : ComponentActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         DisplayActions.onFocus(this, hasFocus)
-        sk.parksnow.signage.maintenance.PlaybackTelemetry.visible = hasFocus
+        sk.parksnow.signage.maintenance.PlaybackTelemetry.visible = hasFocus && resumed
     }
 
     override fun onPause() {
         pausedAt = SystemClock.elapsedRealtime()
         resumed = false
         sk.parksnow.signage.maintenance.PlaybackTelemetry.visible = false
+        PlaybackControl.handler = null
+        PlaybackTelemetry.playing = false
+        checkpoint()
         player?.pause()
         clockView?.onPause()
         super.onPause()
@@ -196,7 +219,8 @@ class OfflinePlayerActivity : ComponentActivity() {
         val resumeIndex = if (restorePosition) items.indexOfFirst { it.mediaId == resumeId } else -1
         val exo = player ?: createPlayer()
         exo.setMediaItems(items, resumeIndex.coerceAtLeast(0), if (resumeIndex < 0) 0L else resumePositionMs)
-        exo.playWhenReady = resumed
+        PlaybackTelemetry.kind = "media"
+        exo.playWhenReady = resumed && !userPaused
         exo.prepare()
     }
 
@@ -205,6 +229,7 @@ class OfflinePlayerActivity : ComponentActivity() {
         val localSource = DefaultMediaSourceFactory(DataSource.Factory { FileDataSource() })
         val exo = ExoPlayer.Builder(this, renderers, localSource).build()
         player = exo
+        exo.volume = if (DeviceSettings(applicationContext).muted) 0f else 1f
         exo.repeatMode = Player.REPEAT_MODE_ALL
         exo.preloadConfiguration = ExoPlayer.PreloadConfiguration(2_000_000L)
         exo.setAudioAttributes(AudioAttributes.DEFAULT, true)
@@ -226,6 +251,10 @@ class OfflinePlayerActivity : ComponentActivity() {
                 }
             }
 
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                PlaybackTelemetry.playing = isPlaying && activeNotice == null
+            }
+
             override fun onRenderedFirstFrame() {
                 Log.d(TAG, "rendered first video frame")
             }
@@ -238,6 +267,7 @@ class OfflinePlayerActivity : ComponentActivity() {
                     showMessage(R.string.media_playback_failed)
                     return
                 }
+                lastMediaFailure = SystemClock.elapsedRealtime()
                 failedIds.add(failedItem.mediaId)
                 exo.removeMediaItem(exo.currentMediaItemIndex)
                 if (exo.mediaItemCount == 0) {
@@ -257,8 +287,29 @@ class OfflinePlayerActivity : ComponentActivity() {
         resumePositionMs = active.currentPosition
     }
 
+    private fun checkpoint() {
+        capturePosition()
+        lastCheckpoint = SystemClock.elapsedRealtime()
+        if (resumeId != null) getSharedPreferences("playback-resume", MODE_PRIVATE).edit()
+            .putString(STATE_MEDIA_ID, resumeId).putLong(STATE_POSITION_MS, resumePositionMs).apply()
+    }
+
+    private fun command(command: String): Boolean {
+        val exo = player ?: return false
+        if (!resumed || !hasWindowFocus() || activeNotice != null || exo.mediaItemCount == 0) return false
+        when (command) {
+            "previous" -> exo.seekToPreviousMediaItem()
+            "next" -> exo.seekToNextMediaItem()
+            "pause" -> { userPaused = true; exo.pause() }
+            "resume" -> { userPaused = false; exo.play() }
+            else -> return false
+        }
+        checkpoint()
+        return true
+    }
+
     private fun updateNotice(itemCompleted: Boolean = false) {
-        if (!resumed) return
+        if (!resumed || userPaused) return
         val hasMedia = desired.any { it.media.file.name !in failedIds }
         val next = noticeRotation.next(
             cachedNotices, System.currentTimeMillis(), SystemClock.elapsedRealtime(),
@@ -275,13 +326,14 @@ class OfflinePlayerActivity : ComponentActivity() {
             }
         } else if (previous != null) {
             activeNotice = null
+            PlaybackTelemetry.kind = "media"
             hideClock()
             if (skipInterruptedItem) player?.seekToNextMediaItem()
             skipInterruptedItem = false
             if (desired != applied || player == null || !hasMedia) {
                 capturePosition()
                 applyProgram(restorePosition = true)
-            } else if (resumed) {
+            } else if (resumed && !userPaused) {
                 player?.play()
             }
             Log.d(TAG, "Announcement ended; resuming program")
@@ -290,8 +342,14 @@ class OfflinePlayerActivity : ComponentActivity() {
 
     private fun showNotice(notice: Notice) {
         activeNotice = notice
+        PlaybackTelemetry.kind = "notice"
         player?.pause()
         val screen = localScreen()
+        if (notice.id == "parksnow-clock") {
+            PlaybackTelemetry.kind = "clock"
+            screen.loadUrl("file:///android_asset/clock/index.html")
+            return
+        }
         fun safe(value: String) = TextUtils.htmlEncode(value)
         val label = when (notice.category) {
             "urgent" -> "Mimoriadny"
@@ -320,6 +378,8 @@ class OfflinePlayerActivity : ComponentActivity() {
     }
 
     private fun showClock() {
+        PlaybackTelemetry.kind = "clock"
+        PlaybackTelemetry.mediaId = null
         if (clockView != null) return
         localScreen().loadUrl("file:///android_asset/clock/index.html")
     }
@@ -351,6 +411,7 @@ class OfflinePlayerActivity : ComponentActivity() {
     }
 
     private fun showMessage(message: Int) {
+        PlaybackTelemetry.kind = "error"
         hideClock()
         emptyView.setText(message)
         emptyView.visibility = View.VISIBLE

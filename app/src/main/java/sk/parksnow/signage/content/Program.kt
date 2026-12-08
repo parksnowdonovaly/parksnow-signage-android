@@ -11,18 +11,36 @@ internal data class MediaSettings(
     val enabled: Boolean = true,
     val from: LocalDate? = null,
     val until: LocalDate? = null,
+    val seconds: Int? = null,
+    val days: Set<Int> = (1..7).toSet(),
+    val start: LocalTime? = null,
+    val end: LocalTime? = null,
+    val order: Int = 10000,
 ) {
+    fun permits(now: ZonedDateTime): Boolean = enabled && if (start != null && end != null)
+        Schedule("", days, start, end, from, until).matches(now)
+        else now.dayOfWeek.value in days && within(now.toLocalDate(), from, until)
     fun permits(day: LocalDate) = enabled && within(day, from, until)
 
     fun json() = JSONObject().put("title", title).put("enabled", enabled)
         .put("from", from?.toString().orEmpty()).put("until", until?.toString().orEmpty())
+        .put("seconds", seconds ?: JSONObject.NULL).put("days", JSONArray(days.sorted()))
+        .put("start", start?.toString().orEmpty()).put("end", end?.toString().orEmpty()).put("order", order)
 
     companion object {
         fun read(json: JSONObject): MediaSettings {
             val from = json.date("from")
             val until = json.date("until")
             require(from == null || until == null || !until.isBefore(from))
-            return MediaSettings(json.title(), (json.get("enabled") as? Boolean ?: throw IllegalArgumentException("Invalid enabled field")), from, until)
+            val seconds = if (!json.has("seconds") || json.isNull("seconds")) null else json.integer("seconds").also { require(it in 1..300) }.toInt()
+            val timetable = if (json.has("days")) json.getJSONArray("days") else JSONArray((1..7).toList())
+            require(timetable.length() in 1..7)
+            val days = (0 until timetable.length()).map { integer(timetable.get(it)).also { n -> require(n in 1..7) }.toInt() }.toSet()
+            val start = json.optString("start").takeIf { it.isNotEmpty() }?.let { json.time("start") }
+            val end = json.optString("end").takeIf { it.isNotEmpty() }?.let { json.time("end") }
+            require((start == null) == (end == null) && (start == null || start != end))
+            val order = if (json.has("order")) json.integer("order").also { require(it in 0..10000) }.toInt() else 10000
+            return MediaSettings(json.title(), (json.get("enabled") as? Boolean ?: throw IllegalArgumentException("Invalid enabled field")), from, until, seconds, days, start, end, order)
         }
     }
 }
