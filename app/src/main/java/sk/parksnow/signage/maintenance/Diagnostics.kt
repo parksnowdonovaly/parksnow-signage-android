@@ -62,6 +62,7 @@ internal object PlaybackTelemetry {
     fun json() = JSONObject().put("visible", visible).put("playing", playing && visible)
         .put("mediaId", mediaId ?: JSONObject.NULL).put("positionMs", positionMs).put("kind", kind)
         .put("lastError", lastError ?: JSONObject.NULL)
+        .put("renderingActive", playing).put("presentationMode", if (sk.parksnow.signage.player.OverlayPlayback.active.value) "overlay" else "activity")
 }
 
 internal class Diagnostics(private val context: Context) {

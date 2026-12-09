@@ -37,6 +37,13 @@ internal class DisplayApi(private val context: Context) {
         if (!operations.tryAcquire()) return error(Status.CONFLICT, "display_busy")
         return try {
             when (request.uri) {
+                "/api/v1/display/overlay", "/api/v1/display/overlay/start", "/api/v1/display/overlay/stop" -> {
+                    val action = request.uri.substringAfterLast('/').takeIf { it != "overlay" }
+                    val state = sk.parksnow.signage.player.OverlayPlayback.request(context, action)
+                    val result = state.getString("result")
+                    if (action == "start" && result != "overlay_started") error(Status.CONFLICT, result)
+                    else json(Status.OK, state)
+                }
                 "/api/v1/display" -> {
                     if (request.method == Method.PUT) saveConfig(request)
                     json(Status.OK, configuration())
@@ -62,6 +69,8 @@ internal class DisplayApi(private val context: Context) {
                     json(Status.ACCEPTED, JSONObject().put("result", "notification_posted"))
                 }
             }
+        } catch (_: kotlinx.coroutines.TimeoutCancellationException) {
+            error(Status.REQUEST_TIMEOUT, "overlay_timeout")
         } catch (failure: SicpFailure) {
             val status = when (failure.code) {
                 "wrong_display", "display_off", "display_rejected", "command_unavailable", "source_unconfirmed" -> Status.CONFLICT
@@ -83,6 +92,7 @@ internal class DisplayApi(private val context: Context) {
     }
 
     private fun configuration() = JSONObject()
+        .put("overlay", sk.parksnow.signage.player.OverlayPlayback.request(context))
         .put("host", host()).put("port", 5000).put("monitorId", monitorId())
         .put("targets", JSONArray(targets())).put("qexArmed", DisplayGate.armed()).put("powerArmed", PowerGate.armed())
 
@@ -140,6 +150,9 @@ internal class DisplayApi(private val context: Context) {
     private companion object {
         const val LOOPBACK = "127.0.0.1"
         val routes = mapOf(
+            "/api/v1/display/overlay" to listOf(Method.GET),
+            "/api/v1/display/overlay/start" to listOf(Method.POST),
+            "/api/v1/display/overlay/stop" to listOf(Method.POST),
             "/api/v1/display" to listOf(Method.GET, Method.PUT),
             "/api/v1/display/status" to listOf(Method.GET),
             "/api/v1/display/qex" to listOf(Method.POST),

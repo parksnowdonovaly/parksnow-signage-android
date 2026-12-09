@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        sk.parksnow.signage.player.OverlayPlayback.stop("local_settings")
         Log.i(SWITCH_LOG_TAG, "activity resumed")
     }
 

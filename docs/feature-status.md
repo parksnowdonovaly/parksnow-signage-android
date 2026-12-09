@@ -11,6 +11,7 @@
 | Bezpečnosť | Prvotný kód, PBKDF2, Admin/Editor, HTTPS, Bearer v pamäti, kontroly Origin/CSP, limity vstupov/pokusov, zmena hesla s revokáciou relácií | Reálny certifikát treba dôverovať po kontrole odtlačku |
 | Zariadenie | Názov, port po reštarte, boot, zvuk, limity, rezerva, stav RAM/úložiska/IP/rozlíšenia; priame ovládanie aktívneho prehrávača | Žiadne root, Device Owner, zmeny launcheru či konfigurácie QEX |
 | Philips | Model/power/source GET; jednorazovo schválený Custom; zdokumentovaný power on/off s vlastným lokálnym povolením | Test firmvéru; návrat QEX→ParkSnow je zatiaľ používateľská akcia cez notifikáciu |
+| Prekrytie | Voliteľné nepretržité okno nad inou aplikáciou; spoločný prehrávač, web Admin štart/stop, lokálne vypnutie; bez SICP a časového limitu | Experimentálne; Artemis, 4K súbeh, zvuk a výkazy QEX až na reálnom Philipse. [Dokumentácia](overlay-playback.md) |
 | Podiel reklamného času | Uloženie percent, cyklu, dní/času a deterministický výpočet slotov; vynútené vypnutie | Automatické vykonávanie, spoľahlivý obojsmerný prechod, manuálny override a meranie skutočne viditeľného QEX vyžadujú podporované a overené rozhranie. Plán sa nevykazuje ako odvysielaná reklama |
 | Aktualizácie | GitHub Stable/Beta, streamované APK, digest a kryptografický podpis, kontrola balíka/verzie, lokálne systémové potvrdenie, záloha a obnoviteľný stav | Repozitár a distribučný podpisový kľúč zatiaľ nie sú nastavené. Úspešná systémová inštalácia sa musí potvrdiť; emulátor predtým zobrazil potvrdenie, ale Play Protect inštaláciu odmietol |
 | Obnova a diagnostika | Šifrovaný export/restore, migrácia starších konfiguračných polí, transakčný žurnál, technický export, sieťový stav, deklarované dekodéry, prehliadač logov a bezpečné čistenie nedokončených uploadov | Automatický downgrade APK sa nesľubuje; samostatná aktualizácia web assets je zatiaľ architektonicky oddelená budúca funkcia |
@@ -41,3 +42,11 @@ Stav viditeľnosti Android aktivity nie je dôkazom fyzicky zobrazeného zdroja 
 - 30 jednotkových testov a 17 instrumentačných testov prešlo. Samostatný test so skutočnými APK navyše overil podpis, integritu, balík a verziu; v hlavnej sade je bez pripravených fixtures označený ako preskočený.
 - Reálny Chrome nad serverom emulátora overil nové panely, filtrovanie logov, potvrdenie čistenia, SK/EN a šírku 390 px. Samostatne sa overilo automatické čistenie pri štarte a diagnostický export bez testovacích hesiel/tokenov.
 - Systémové zálohovanie Androidu zostalo na výslovnú žiadosť používateľa zapnuté; jeho pravidlá sa nemenili.
+
+## Nepretržité prekrytie – 9. december 2026
+
+- Voliteľný režim bez časového limitu používa rovnaké prehrávacie jadro ako Activity. Služba vykresľuje nefocusovateľné okno nad inou aplikáciou bez zmeny zdroja a bez audio focus. Prekrytie je bez zvuku.
+- Debug/release build a lint prešli, rovnako 30 jednotkových testov a kompletná regresná instrumentačná sada (test podpisových fixtures sa v nej štandardne preskakuje).
+- Samostatný rozšírený dvojaplikačný test prešiel bez preskočenia: 42 sekúnd zmiešanej slučky video/hodiny/obrázok, opakované vykreslenie videa, spodná Activity stále resumed/playing, API autorizácia a Origin, ovládanie, stop, uspatie/prebudenie, reštart služby bez obnovy prekrytia a lokálne ukončenie.
+- Reálny Chrome nad HTTPS v emulátore overil prihlásenie, potvrdenie a skutočný štart/stop prekrytia, SK/EN, mobilný rozmer a absenciu externých zdrojov/JS chýb.
+- Overený emulátor: Android TV ARM64, API 36. Žiadny zásah do fyzického Philipsu alebo QEX. Artemis a súbežné 4K dekódovanie zostávajú na záverečné overenie.

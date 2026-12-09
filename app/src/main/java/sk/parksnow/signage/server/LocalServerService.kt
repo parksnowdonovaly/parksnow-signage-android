@@ -54,9 +54,18 @@ class LocalServerService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var startup: Job? = null
 
+    override fun onCreate() {
+        super.onCreate()
+        sk.parksnow.signage.player.OverlayPlayback.bind(this, scope)
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP_OVERLAY) {
+            sk.parksnow.signage.player.OverlayPlayback.stop()
+            return START_STICKY
+        }
         if (intent?.action == ACTION_STOP) {
             stopSelf()
             return START_NOT_STICKY
@@ -177,6 +186,7 @@ class LocalServerService : Service() {
         DisplayGate.disarm()
         sk.parksnow.signage.display.PowerGate.disarm()
         DisplayActions.cancelParkSnowRequest(this)
+        sk.parksnow.signage.player.OverlayPlayback.unbind()
         scope.cancel()
         server?.stop()
         server = null
@@ -208,6 +218,8 @@ class LocalServerService : Service() {
             .setContentText(getString(R.string.server_listening, port))
             .setContentIntent(open)
             .setOngoing(true)
+            .addAction(Notification.Action.Builder(null, getString(R.string.overlay_stop),
+                PendingIntent.getService(this, 8092, Intent(this, LocalServerService::class.java).setAction(ACTION_STOP_OVERLAY), PendingIntent.FLAG_IMMUTABLE)).build())
             .addAction(Notification.Action.Builder(null, getString(R.string.server_stop), stop).build())
             .build()
     }
@@ -228,6 +240,7 @@ class LocalServerService : Service() {
     internal companion object {
         const val DEFAULT_PORT = 8090
         const val EXTRA_PORT = "sk.parksnow.signage.extra.HTTP_PORT"
+        private const val ACTION_STOP_OVERLAY = "sk.parksnow.signage.action.STOP_OVERLAY"
         private const val ACTION_STOP = "sk.parksnow.signage.action.STOP_HTTP"
         private const val TAG = "ParkSnowHttp"
         private const val CHANNEL_ID = "parksnow-local-server"

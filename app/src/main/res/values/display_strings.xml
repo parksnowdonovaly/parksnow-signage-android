@@ -5,4 +5,5 @@
     <string name="display_confirm">Allow once</string>
     <string name="display_open_title">Open ParkSnow playback</string>
     <string name="display_open_text">Select this notification to open the ParkSnow player.</string>
+    <string name="overlay_stop">Stop overlay</string>
 </resources>

@@ -20,6 +20,19 @@ import sk.parksnow.signage.R
 @Composable
 internal fun DisplayControls() {
     val slovak = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "sk"
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var overlayError by remember { mutableStateOf(false) }
+    Text(if (slovak) "Prekrytie reklám spustíte z webu po otvorení QEX. Beží bez časového limitu. Otvorenie ParkSnow na TV ho vypne." else "Start the overlay from the web after opening QEX. It has no time limit. Opening ParkSnow on the TV stops it.")
+    Button(onClick = {
+        try {
+            context.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                android.net.Uri.parse("package:" + context.packageName)))
+        } catch (_: android.content.ActivityNotFoundException) { overlayError = true }
+    }) { Text(if (slovak) "Povoliť zobrazovanie nad aplikáciami" else "Allow display over other apps") }
+    Button(onClick = { sk.parksnow.signage.player.OverlayPlayback.stop() }) {
+        Text(if (slovak) "Vypnúť prekrytie" else "Stop overlay")
+    }
+    if (overlayError) Text(if (slovak) "Oprávnenie nastavte v systémových nastaveniach Androidu." else "Grant the permission in Android system settings.")
     var powerConfirming by remember { mutableStateOf(false) }
     val powerExpiry by PowerGate.expiresAt.collectAsState()
     var powerNow by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
