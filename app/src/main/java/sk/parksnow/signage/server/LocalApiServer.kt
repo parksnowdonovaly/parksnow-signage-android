@@ -29,7 +29,8 @@ internal class LocalApiServer(
                 closeConnection(true)
                 addHeader("Cache-Control", "no-store")
                 addHeader("X-Content-Type-Options", "nosniff")
-                addHeader("Content-Security-Policy", ADMIN_POLICY)
+                addHeader("Content-Security-Policy", if (session.uri == "/clock/index.html")
+                    ADMIN_POLICY.replace("frame-ancestors 'none'", "frame-ancestors 'self'") else ADMIN_POLICY)
                 addHeader("Referrer-Policy", "no-referrer")
             }
         }

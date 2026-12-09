@@ -25,6 +25,6 @@ Na ARM64 Android TV emulátore (SDK 36, výstup 1080p) prešla slučka cez 4K zd
 
 ## Hodiny ParkSnow
 
-Na zariadení zvoľte **Zobraziť hodiny**. Hodiny sa zobrazia aj v otvorenom prehrávači bez aktívneho obsahu. Čas a dátum používajú pásmo Europe/Bratislava. Obrazovka vychádza z pôvodnej šablóny ParkSnow pre Anthias a funguje bez siete. Táto integrácia nezahŕňa načítanie predpovede ani zaradenie hodín ako samostatnej položky playlistu.
+Na zariadení zvoľte **Zobraziť hodiny**. Hodiny sa zobrazia aj v otvorenom prehrávači bez aktívneho obsahu. Čas a dátum používajú pásmo Europe/Bratislava. Obrazovka vychádza z pôvodnej šablóny ParkSnow pre Anthias a funguje bez siete. V administrácii môžete cez **Pridať obsah → Hodiny** zaradiť hodiny ako samostatnú položku spoločného plánu. Prehrávač používa rovnakú Media3 časovú os pre videá, obrázky a hodiny; hodiny vykresľuje lokálny WebView nad malým obrázkom zabaleným v APK. Pauza, pokračovanie, preskočenie a slučka platia aj pre hodiny. Predpoveď počasia sa nenačítava.
 
 Súkromný build používa fotografiu © Marek Hajkovsky v `app/src/main/assets/clock/donovaly.jpg` a dodané písmo `app/src/main/assets/admin/Neulis-Bold.woff2`. Oba súbory ostávajú mimo Gitu. Zostavenie z verejných zdrojov používa tmavé pozadie a náhradné písmo, pokiaľ tieto súbory chýbajú.

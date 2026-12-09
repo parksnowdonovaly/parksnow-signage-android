@@ -20,6 +20,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 internal data class LocalMedia(val file: File, val mimeType: String) {
+    val isClock: Boolean get() = mimeType == "application/x-parksnow-clock"
     val isImage: Boolean get() = mimeType.startsWith("image/")
 }
 

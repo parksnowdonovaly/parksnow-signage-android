@@ -127,9 +127,6 @@ class OfflinePlayerActivity : ComponentActivity() {
                     continue
                 }
                 desired = entries
-                if (settings.clockEnabled && desired.isNotEmpty()) cachedNotices = cachedNotices.filterNot { it.id == "parksnow-clock" } + Notice(
-                    "parksnow-clock", "Hodiny", "", "", "", "info", "interleave",
-                    settings.clockSeconds, settings.clockEvery, true, null, null)
                 updateNotice()
                 if (activeNotice != null) {
                     delay(1_000)
@@ -211,22 +208,22 @@ class OfflinePlayerActivity : ComponentActivity() {
             val media = entry.media
             MediaItem.Builder()
                 .setMediaId(media.file.name)
-                .setUri(Uri.fromFile(media.file))
-                .setMimeType(media.mimeType)
-                .apply { if (media.isImage) setImageDurationMs(entry.seconds * 1000L) }
+                .setUri(if (media.isClock) Uri.parse("asset:///clock/timeline.png") else Uri.fromFile(media.file))
+                .setMimeType(if (media.isClock) "image/png" else media.mimeType)
+                .apply { if (media.isImage || media.isClock) setImageDurationMs(entry.seconds * 1000L) }
                 .build()
         }
         val resumeIndex = if (restorePosition) items.indexOfFirst { it.mediaId == resumeId } else -1
         val exo = player ?: createPlayer()
         exo.setMediaItems(items, resumeIndex.coerceAtLeast(0), if (resumeIndex < 0) 0L else resumePositionMs)
-        PlaybackTelemetry.kind = "media"
+        synchronizeClock()
         exo.playWhenReady = resumed && !userPaused
         exo.prepare()
     }
 
     private fun createPlayer(): ExoPlayer {
         val renderers = DefaultRenderersFactory(this).setEnableDecoderFallback(true)
-        val localSource = DefaultMediaSourceFactory(DataSource.Factory { FileDataSource() })
+        val localSource = DefaultMediaSourceFactory(DataSource.Factory { androidx.media3.datasource.DefaultDataSource(this, FileDataSource()) })
         val exo = ExoPlayer.Builder(this, renderers, localSource).build()
         player = exo
         exo.volume = if (DeviceSettings(applicationContext).muted) 0f else 1f
@@ -236,6 +233,7 @@ class OfflinePlayerActivity : ComponentActivity() {
         exo.addListener(object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 sk.parksnow.signage.maintenance.PlaybackTelemetry.mediaId = mediaItem?.mediaId
+                synchronizeClock()
                 mediaItem?.localConfiguration?.mimeType?.let { Log.d(TAG, "item=$it reason=$reason") }
                 if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
                     reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
@@ -334,6 +332,7 @@ class OfflinePlayerActivity : ComponentActivity() {
                 capturePosition()
                 applyProgram(restorePosition = true)
             } else if (resumed && !userPaused) {
+                synchronizeClock()
                 player?.play()
             }
             Log.d(TAG, "Announcement ended; resuming program")
@@ -345,11 +344,6 @@ class OfflinePlayerActivity : ComponentActivity() {
         PlaybackTelemetry.kind = "notice"
         player?.pause()
         val screen = localScreen()
-        if (notice.id == "parksnow-clock") {
-            PlaybackTelemetry.kind = "clock"
-            screen.loadUrl("file:///android_asset/clock/index.html")
-            return
-        }
         fun safe(value: String) = TextUtils.htmlEncode(value)
         val label = when (notice.category) {
             "urgent" -> "Mimoriadny"
@@ -377,9 +371,18 @@ class OfflinePlayerActivity : ComponentActivity() {
         screen.loadDataWithBaseURL("file:///android_asset/notices/", html, "text/html", "UTF-8", null)
     }
 
-    private fun showClock() {
+    // Media3 times a tiny bundled image; the live offline clock is drawn above it.
+    // Clocks share the same ordered timeline, pause, seek and repeat behavior as media.
+    private fun synchronizeClock() {
+        if (activeNotice != null) return
+        val id = player?.currentMediaItem?.mediaId
+        if (id != null && ContentRepository.CLOCK_ID.matches(id)) showClock(id)
+        else { hideClock(); PlaybackTelemetry.kind = "media" }
+    }
+
+    private fun showClock(id: String? = null) {
         PlaybackTelemetry.kind = "clock"
-        PlaybackTelemetry.mediaId = null
+        PlaybackTelemetry.mediaId = id
         if (clockView != null) return
         localScreen().loadUrl("file:///android_asset/clock/index.html")
     }
@@ -388,7 +391,7 @@ class OfflinePlayerActivity : ComponentActivity() {
     private fun localScreen(): WebView {
         clockView?.let { return it }
         emptyView.visibility = View.GONE
-        playerView.visibility = View.GONE
+        playerView.visibility = View.INVISIBLE
         val root = findViewById<FrameLayout>(R.id.offline_root)
         val view = WebView(this).apply {
             settings.javaScriptEnabled = true

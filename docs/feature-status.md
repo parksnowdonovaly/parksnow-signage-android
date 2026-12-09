@@ -21,7 +21,15 @@ Stav viditeľnosti Android aktivity nie je dôkazom fyzicky zobrazeného zdroja 
 
 - Debug aj release APK sa zostavili; Android lint prešiel.
 - 30 jednotkových testov: intervaly, rotácia oznamov, SICP TCP simulácia vrátane napájania, časový podiel a rozsahy sťahovania.
-- 14 instrumentačných testov prešlo na ARM64 Android TV emulátore API 36. Zahŕňajú video slučku, obrázok, pauzu/pokračovanie, odmietnutie ovládania v pozadí, oznamy, hodiny, limity, metadáta, priame poradie, nočný interval, bezpečnosť nastavení, blokáciu striedania, zálohy a zmenu hesla.
+- 16 instrumentačných testov prešlo na ARM64 Android TV emulátore API 36. Zahŕňajú video slučku, obrázok, pauzu/pokračovanie, odmietnutie ovládania v pozadí, oznamy, hodiny, limity, metadáta, priame poradie, nočný interval, bezpečnosť nastavení, blokáciu striedania, zálohy a zmenu hesla.
 - Test reálnych podpisových APK bol v tejto sade preskočený, pretože vyžaduje samostatné fixtures zo `scripts/test-apk-validation.sh`; jeho implementácia sa v tejto etape nemenila.
 - Skutočný Chrome nad HTTPS serverom v emulátore: mobilný aj desktopový rozmer, SK/EN, nastavenia, zablokované napájanie bez povolenia, vypnutý plán podielov, upload dvoch súborov, poradie, dĺžka obrázka, ovládanie a zmena hesla. Originál a čiastočný HTTP prenos sa porovnali s bajtami zdrojového videa.
 - Fyzický Philips ani jeho QEX neboli ovládané. Android 11 sa v tejto etape nespúšťal na samostatnom emulátore; rozhodujúce overenie cieľového hardvéru zostáva na záver.
+
+## Spoločné poradie hodín a súborov
+
+- Okno Pridať obsah má voľby Nahrať súbor a Hodiny, lokálny živý náhľad a dĺžku 1–300 sekúnd.
+- Hodiny sú položka toho istého plánu: presun, povolenie, platnosť, pauza, ďalšia položka a opakovanie. Pôvodné periodické hodiny sa migrujú iba raz.
+- Test prehrávača overil niekoľko prechodov video → hodiny → obrázok, pauzu hodín, preskočenie a slučku samostatných hodín. Testy úložiska overili poradie, plánovanie, šifrovanú zálohu/obnovu a odstránenie.
+- Chrome nad serverom emulátora overil pridanie hodín, nahratie dvoch súborov cez dialóg, presun hodín medzi súbory, zmenu trvania, zachovanie po obnovení stránky a mobilný rozmer 390 px. Náhľad načítal fotografiu aj písmo lokálne. API overilo Admin/Editor, odmietnutie neprihlásených a cudzieho Originu a validáciu trvania.
+- Plán vytvorený cez web sa na emulátore prehral dvakrát v poradí video → hodiny → obrázok; priebeh sa overil cez stav prehrávača.

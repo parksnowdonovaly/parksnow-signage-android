@@ -14,7 +14,7 @@ Poloha média sa ukladá každých 15 sekúnd, pri ručnom ovládaní a odchode 
 
 ## Hodiny
 
-**Zaraďovať hodiny medzi médiá** je predvolene vypnuté. Po zapnutí sa používa existujúca lokálna grafika hodín, napríklad 10 sekúnd po troch položkách. Rozsahy sú 5–300 sekúnd a 1–100 položiek. Hodiny nevyžadujú internet. Pri prázdnom pláne zostávajú záložnou obrazovkou; mimoriadne oznamy majú prednosť.
+**Hodiny** pridajte cez **Pridať obsah → Hodiny** s dĺžkou 1–300 sekúnd. Sú bežnou položkou spoločného poradia videí, obrázkov a hodín; presúvajú sa, vypínajú a plánujú rovnako ako médiá. Doterajšie zapnuté periodické vkladanie sa jednorazovo prevedie na jednu položku na konci plánu. Hodiny fungujú bez internetu. Pri prázdnom pláne zostávajú záložnou obrazovkou; mimoriadne oznamy majú prednosť.
 
 ## API
 
@@ -30,8 +30,10 @@ Všetky trasy vyžadujú HTTPS a `Authorization: Bearer …`.
 | `GET /api/v1/rotation` | Admin | Uložený podiel a výpočet plánovaného slotu |
 | `PUT /api/v1/rotation` | Admin | Uloženie vypnutého plánu; pokus o `enabled:true` vráti 409 |
 
-Nastavenia: `name`, `port`, `boot`, `imageSeconds`, `mediaLimitMiB`, `reserveMiB`, `muted`, `clockEnabled`, `clockSeconds`, `clockEvery`. Čísla sú celé čísla, prepínače JSON boolean. Odpoveď môže obsahovať informačné polia `activePort`, `restartForPort`, `mediaUsedBytes`, `freeBytes`.
+Nastavenia: `name`, `port`, `boot`, `imageSeconds`, `mediaLimitMiB`, `reserveMiB`, `muted`. Čísla sú celé čísla, prepínače JSON boolean. Odpoveď môže obsahovať informačné polia `activePort`, `restartForPort`, `mediaUsedBytes`, `freeBytes`.
 
 Podiel: `enabled:false`, `parksnowPercent` 0–100, `cycleMinutes` 5–1440, `days` 1–7, `start` a `end` HH:mm. Prvý slot cyklu patrí ParkSnow, druhý QEX. Cyklus začína na začiatku denného okna, nočný interval patrí ku dňu začiatku. Počíta sa reálne uplynutý čas v časovom pásme zariadenia. Výpočet nie je evidenciou vysielania. `qexObservedSeconds` je null, nie vymyslená nula. Zapnutie striedania nie je dostupné, pretože návrat z QEX zatiaľ vyžaduje používateľskú akciu.
 
 Staré šifrované zálohy doplnia nové nastavenia bezpečnými predvolenými hodnotami. Nové zálohy zahŕňajú aj hodiny a vypnutý plán podielov.
+
+Staré polia `clockEnabled`, `clockSeconds`, `clockEvery` zostávajú iba pre čítanie starých konfigurácií; web ich už neponúka. Na pridávanie hodín používajte `POST /api/v1/media/clock`.

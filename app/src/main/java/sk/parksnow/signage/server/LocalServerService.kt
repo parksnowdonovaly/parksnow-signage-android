@@ -111,12 +111,21 @@ class LocalServerService : Service() {
             "/assets/announcements.js" to readAdminAsset("announcements.js", "text/javascript"),
             "/assets/admin.js" to readAdminAsset("admin.js", "text/javascript"),
             "/assets/rotation.js" to readAdminAsset("rotation.js", "text/javascript"),
+            "/assets/add-content.js" to readAdminAsset("add-content.js", "text/javascript"),
             "/assets/device.js" to readAdminAsset("device.js", "text/javascript"),
             "/assets/maintenance.js" to readAdminAsset("maintenance.js", "text/javascript"),
             "/assets/content.js" to readAdminAsset("content.js", "text/javascript"),
             "/assets/accounts.js" to readAdminAsset("accounts.js", "text/javascript"),
             "/assets/display.js" to readAdminAsset("display.js", "text/javascript"),
         )
+        for ((name, mime) in mapOf("index.html" to "text/html", "clock.css" to "text/css", "clock.js" to "text/javascript",
+            "donovaly.jpg" to "image/jpeg", "SpaceGrotesk-VariableFont_wght.woff2" to "font/woff2")) {
+            if (name == "donovaly.jpg" && assets.list("clock")?.contains(name) != true) continue
+            val bytes = assets.open("clock/$name").use { it.readBytes() }
+            adminAssets["/clock/$name"] = AdminAsset(mime, if (name == "index.html")
+                bytes.toString(Charsets.UTF_8).replace("file:", "'self'").toByteArray() else bytes)
+        }
+        adminAssets["/admin/parksnow-logo-dark.svg"] = readAdminAsset("parksnow-logo-dark.svg", "image/svg+xml")
         if (assets.list("admin")?.contains("Neulis-Bold.woff2") == true) {
             adminAssets["/assets/Neulis-Bold.woff2"] = readAdminAsset("Neulis-Bold.woff2", "font/woff2")
         }

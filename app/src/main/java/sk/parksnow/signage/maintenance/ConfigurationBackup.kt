@@ -125,11 +125,12 @@ internal class ConfigurationBackup(private val context: Context) {
         val media = content.getJSONObject("media")
         require(media.length() <= 10000)
         media.keys().forEach { id ->
-            require(MEDIA_ID.matches(id))
+            require(MEDIA_ID.matches(id) || sk.parksnow.signage.content.ContentRepository.CLOCK_ID.matches(id))
             MediaSettings.read(media.getJSONObject(id))
         }
         require(program.playlists.all { list -> list.items.all { item ->
-            MEDIA_ID.matches(item.mediaId) && File(context.noBackupFilesDir, "media/${item.mediaId}").isFile
+            (MEDIA_ID.matches(item.mediaId) && File(context.noBackupFilesDir, "media/${item.mediaId}").isFile) ||
+                (sk.parksnow.signage.content.ContentRepository.CLOCK_ID.matches(item.mediaId) && media.has(item.mediaId))
         } }) { "missing_media" }
         val notices = data.getJSONArray("notices")
         require(notices.length() <= 100)

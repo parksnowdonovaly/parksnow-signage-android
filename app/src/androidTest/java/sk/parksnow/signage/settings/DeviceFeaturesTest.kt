@@ -105,6 +105,48 @@ class DeviceFeaturesTest {
         assertEquals(1, repository.playback(ZonedDateTime.parse("2026-12-08T02:00:00+01:00[Europe/Bratislava]"), 8).size)
         assertEquals(1, repository.playback(ZonedDateTime.parse("2026-12-08T23:00:00+01:00[Europe/Bratislava]"), 8).size)
     } }
+    @Test fun clocksAreOrderedScheduledBackedUpAndDeletedWithoutFiles() = isolated { context -> runBlocking {
+        Accounts(context).setup("test-admin", "Account-password-123")
+        val repository = ContentRepository(context)
+        val clock = repository.addClock(JSONObject().put("title", "Hodiny").put("seconds", 10))
+        val id = clock.getString("id")
+        assertEquals("clock", clock.getString("kind"))
+        assertEquals(0L, clock.getLong("bytes"))
+        assertTrue(repository.file(id).isClock)
+        assertFalse(repository.file(id).file.exists())
+        val source = InstrumentationRegistry.getInstrumentation().context.assets.open("loop.mp4").use { it.readBytes() }
+        val video = LocalMediaStore(context).importUpload(source.inputStream(), source.size.toLong())
+        repository.setMedia(video.file.name, MediaSettings("Video"))
+        assertEquals(id, repository.media().getJSONObject(0).getString("id"))
+        assertEquals(video.file.name, repository.media().getJSONObject(1).getString("id"))
+        repository.order(JSONObject().put("revision", repository.program().getLong("revision"))
+            .put("ids", JSONArray(listOf(id, video.file.name))))
+        assertEquals(id, repository.playback(ZonedDateTime.now(), 8).first().media.file.name)
+        val backup = ConfigurationBackup(context)
+        val saved = backup.export("Clock-backup-password")
+        repository.deleteMedia(id)
+        assertEquals(1, repository.media().length())
+        backup.restore(saved, "Clock-backup-password") { }
+        assertEquals(id, ContentRepository(context).media().getJSONObject(0).getString("id"))
+        repository.setMedia(id, MediaSettings.read(clock.put("enabled", false)))
+        assertEquals(1, repository.playback(ZonedDateTime.now(), 8).size)
+        repository.setMedia(id, MediaSettings.read(clock.put("enabled", true).put("until", "2020-01-01")))
+        assertEquals(1, repository.playback(ZonedDateTime.now(), 8).size)
+        for (invalid in listOf(0, 301)) {
+            try { repository.addClock(JSONObject().put("title", "Clock").put("seconds", invalid)); fail("Invalid duration accepted") }
+            catch (_: IllegalArgumentException) { }
+        }
+        repository.deleteMedia(id)
+        assertEquals(1, repository.media().length())
+    } }
+    @Test fun formerPeriodicClockMigratesOnceToAnOrdinaryItem() = isolated { context ->
+        context.getSharedPreferences("device-settings", 0).edit().putBoolean("clockEnabled", true).putInt("clockSeconds", 12).commit()
+        assertEquals(1, ContentRepository(context).media().length())
+        assertEquals(1, ContentRepository(context).media().length())
+        assertEquals(12, ContentRepository(context).media().getJSONObject(0).getInt("seconds"))
+        assertFalse(context.getSharedPreferences("device-settings", 0).getBoolean("clockEnabled", true))
+    }
+
     @Test fun uploadHonorsConfiguredReserveAndDoesNotPublishPartialFiles() = isolated { context -> runBlocking {
         val settings = DeviceSettings(context)
         settings.save(settings.json().put("reserveMiB", 65536))

@@ -1,3 +1,4 @@
+import { showAddContent, showClockPreview } from '/assets/add-content.js';
 import { playbackButtons } from '/assets/device.js';
 const words = {
   sk: {
@@ -254,7 +255,8 @@ export function mountContent(root, { request, uploadRequest, language }) {
     picker.disabled = Boolean(uploadInfo);
     picker.addEventListener('change', () => upload([...picker.files]));
     picker.hidden = true;
-    const uploadButton = mediaIcon(button(t('addContent'), () => picker.click(), ''), 'plus');
+    const uploadButton = mediaIcon(button(t('addContent'), () => showAddContent({ language, upload, request,
+      onClock: item => { media.push(item); notify(t('saved')); render(); } }), ''), 'plus');
     uploadButton.disabled = Boolean(uploadInfo);
     drop.append(uploadButton, el('span', t('drop')), picker);
     drop.addEventListener('dragover', event => {
@@ -306,7 +308,7 @@ export function mountContent(root, { request, uploadRequest, language }) {
       }
     }
     filters.append(field(t('search'), search, 'search', value => { search = value; list(); }),
-      select(t('media'), type, [['', t('all')], ['image/', t('images')], ['video/', t('videos')]],
+      select(t('media'), type, [['', t('all')], ['image/', t('images')], ['video/', t('videos')], ['application/x-parksnow-clock', language() === 'sk' ? 'Hodiny' : 'Clock']],
         value => { type = value; list(); }));
     const reload = button(t('reload'), load); reload.disabled = working || Boolean(uploadInfo); filters.append(reload);
     area.append(filters, grid);
@@ -333,8 +335,8 @@ export function mountContent(root, { request, uploadRequest, language }) {
     fields.append(field(t('title'), item.title, 'text', value => { editable.title = value; }),
       field(t('from'), item.from, 'date', value => { editable.from = value; }),
       field(t('until'), item.until, 'date', value => { editable.until = value; }));
-    if (item.mimeType.startsWith('image/')) {
-      const duration = field(t('duration'), item.seconds || 8, 'number', value => { editable.seconds = Number(value); });
+    if (item.kind === 'clock' || item.mimeType.startsWith('image/')) {
+      const duration = field(item.kind === 'clock' ? (language() === 'sk' ? 'Dĺžka zobrazenia (sekundy)' : 'Display duration (seconds)') : t('duration'), item.seconds || 8, 'number', value => { editable.seconds = Number(value); });
       duration.querySelector('input').min = 1; duration.querySelector('input').max = 300; fields.append(duration);
     }
     fields.append(field(t('start'), item.start || '', 'time', value => { editable.start = value; }),
@@ -349,6 +351,7 @@ export function mountContent(root, { request, uploadRequest, language }) {
     fields.append(days, el('p', language() === 'sk' ? 'Prázdny začiatok aj koniec: celý deň. Nočný interval patrí ku dňu začiatku.' : 'Leave both times empty for all day. Overnight intervals belong to their starting day.'));
     const preview = el('div', '', 'preview');
     preview.append(mediaIcon(button(t('preview'), async event => {
+      if (item.kind === 'clock') { showClockPreview(language()); return; }
       const trigger = event.currentTarget;
       trigger.disabled = true;
       const nonce = loadId;
@@ -379,6 +382,7 @@ export function mountContent(root, { request, uploadRequest, language }) {
     const info = el('p', [item.mimeType, `${(item.bytes / 1024 ** 2).toFixed(1)} MiB`,
       metadata.width > 0 ? `${metadata.width} × ${metadata.height}` : '',
       metadata.durationMs > 0 ? `${(metadata.durationMs / 1000).toFixed(1)} s` : ''].filter(Boolean).join(' · '), 'media-info');
+    if (item.kind === 'clock') info.textContent = `${language() === 'sk' ? 'Hodiny' : 'Clock'} · ${item.seconds || 10} s`;
     const details = el('div', '', 'media-details');
     details.append(preview, el('strong', item.title), info);
     const availability = el('div', '', 'media-availability');
@@ -431,7 +435,7 @@ export function mountContent(root, { request, uploadRequest, language }) {
           ? (language() === 'sk' ? 'Na stiahnutie veľkého súboru použite Chrome alebo Edge s prístupom na uloženie súboru.' : 'For large downloads use Chrome or Edge with file saving access.') : errorText(error), true);
       } finally { download.disabled = false; }
     });
-    actions.append(mediaIcon(download, 'download', true));
+    if (item.kind !== 'clock') actions.append(mediaIcon(download, 'download', true));
     if (!program.playlists.length) {
       const index = media.indexOf(item);
       const up = button('↑', () => moveMedia(index, index - 1)); up.title = t('up'); up.setAttribute('aria-label', t('up')); up.disabled = index === 0;
@@ -439,7 +443,7 @@ export function mountContent(root, { request, uploadRequest, language }) {
       up.textContent = t('up'); down.textContent = t('down');
       actions.append(mediaIcon(up, 'up', true), mediaIcon(down, 'down', true));
     }
-    card.append(details, availability, el('span', item.mimeType.split('/').at(-1).toUpperCase(), 'media-format'),
+    card.append(details, availability, el('span', item.kind === 'clock' ? (language() === 'sk' ? 'Hodiny' : 'Clock') : item.mimeType.split('/').at(-1).toUpperCase(), 'media-format'),
       toggle, actions, dialog);
     return card;
   }

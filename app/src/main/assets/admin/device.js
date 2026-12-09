@@ -44,7 +44,7 @@ export function mountDeviceSettings(root, { request, language }) {
       if (epoch !== generation) return;
       const inputs = {}, fields = node('div', '', 'fields');
       const bounds = { clockSeconds: [5, 300], clockEvery: [1, 100], port: [1024, 65535], imageSeconds: [1, 300], mediaLimitMiB: [256, 262144], reserveMiB: [512, 65536] };
-      for (const key of ['name', 'port', 'imageSeconds', 'mediaLimitMiB', 'reserveMiB', 'boot', 'muted', 'clockEnabled', 'clockSeconds', 'clockEvery']) {
+      for (const key of ['name', 'port', 'imageSeconds', 'mediaLimitMiB', 'reserveMiB', 'boot', 'muted']) {
         const label = node('label', t[key], 'field'); const input = node('input'); inputs[key] = input;
         input.type = ['boot', 'muted', 'clockEnabled'].includes(key) ? 'checkbox' : bounds[key] ? 'number' : 'text';
         if (input.type === 'checkbox') input.checked = data[key];

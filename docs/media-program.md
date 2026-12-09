@@ -1,8 +1,8 @@
 # Plán prehrávania a médiá
 
-Používateľská administrácia používa priamy **Plán prehrávania**, bez samostatnej sekcie playlistov. Vyberte **Pridať obsah** alebo pretiahnite viac súborov do oblasti nahrávania. K dispozícii sú priebeh nahrávania, vyhľadávanie, filtre, náhľady, premenovanie, vypnutie a mazanie médií.
+Používateľská administrácia používa priamy **Plán prehrávania**, bez samostatnej sekcie playlistov. Vyberte **Pridať obsah → Nahrať súbor** alebo pretiahnite viac súborov do oblasti nahrávania. Záložka **Hodiny** ponúka živý lokálny náhľad a dĺžku 1–300 sekúnd. Po pridaní sú hodiny normálnou položkou toho istého poradia, napríklad video → hodiny → obrázok → video. Nový obsah sa pridáva na koniec. Hodiny možno presúvať, upravovať, deaktivovať, plánovať a mazať rovnako ako súbory. K dispozícii sú priebeh nahrávania, vyhľadávanie, filtre, náhľady, premenovanie, vypnutie a mazanie médií.
 
-Poradie zmeníte presunutím riadka alebo šípkami. Uloží sa atomicky; súbežné zmeny poradia chránia revízie. Pri úprave média nastavíte dĺžku obrázka (1–300 sekúnd), dni týždňa, denný interval a dátumy platnosti. Prázdne obidva časy znamenajú celý deň. Začiatok je zahrnutý, koniec vylúčený. Nočný interval sa viaže na deň aj dátum začiatku; napríklad pondelok 22:00–02:00 zahŕňa utorok 01:00. Časové pásmo je uvedené v prehľade zariadenia.
+Poradie zmeníte presunutím riadka alebo šípkami. Uloží sa atomicky; súbežné zmeny poradia chránia revízie. Pri úprave média nastavíte dĺžku obrázka alebo hodín (1–300 sekúnd), dni týždňa, denný interval a dátumy platnosti. Prázdne obidva časy znamenajú celý deň. Začiatok je zahrnutý, koniec vylúčený. Nočný interval sa viaže na deň aj dátum začiatku; napríklad pondelok 22:00–02:00 zahŕňa utorok 01:00. Časové pásmo je uvedené v prehľade zariadenia.
 
 Videá sa dohrávajú a nový výber sa použije na hranici položiek. Časy teda riadia zaradenie média, nie tvrdé odstrihnutie už prehrávaného videa. Ak nie je dostupné žiadne médium, zobrazia sa lokálne hodiny. Existujúce staršie programy s playlistmi zostávajú podporované kvôli zachovaniu konfigurácie; ich poradie sa spravuje cez pôvodné programové API. Priamy editor poradia ich neprepíše.
 
@@ -16,6 +16,7 @@ Každá trasa vyžaduje HTTPS a reláciu Admin alebo Editor. Zmena starších gl
 | --- | --- |
 | `GET /api/v1/media` | Knižnica v poradí; `details` obsahuje rozmery a dĺžku videa |
 | `POST /api/v1/media` | Surové telo súboru s `Content-Length` a percentovo kódovaným názvom v `X-Media-Name` |
+| `POST /api/v1/media/clock` | JSON `title`, `seconds` (celé číslo 1–300); vráti bežnú položku s `kind: "clock"`, ID `clock-UUID` a nulovou veľkosťou |
 | `PUT /api/v1/media/{id}` | `title`, `enabled`, `from`, `until`, voliteľné `seconds`, `days`, `start`, `end`; poradie sa týmto nemení |
 | `DELETE /api/v1/media/{id}` | Vymazanie; médiá referencované starším playlistom sa odmietnu |
 | `GET /api/v1/media/{id}/preview` | JPEG náhľad a hlavičky rozmerov/dĺžky |
@@ -25,3 +26,5 @@ Každá trasa vyžaduje HTTPS a reláciu Admin alebo Editor. Zmena starších gl
 | `PUT /api/v1/program` | Atomická zmena pôvodného modelu s kontrolou revízie |
 
 Dni sú pondelok 1 až nedeľa 7. Dátumy `YYYY-MM-DD` alebo prázdny reťazec. `seconds:null` znamená predvolenú dĺžku z nastavení. `409 program_changed` vyžaduje opätovné načítanie, `409 media_in_use` odobratie referencie pred zmazaním. Limity a rezervu úložiska nastaví Admin v [nastaveniach zariadenia](device-and-playback.md). Neúplný upload sa nezverejní a `.part` súbor sa odstráni.
+
+Hodiny nemajú mediálny súbor: `/preview` a `/file` vracajú 404; živý náhľad používa zabalenú stránku `/clock/index.html`. API metadata sú chránené reláciou aj pre hodiny. Záloha konfigurácie obsahuje ich poradie, trvanie a časové pravidlá. Najviac 100 položiek hodín na zariadenie.

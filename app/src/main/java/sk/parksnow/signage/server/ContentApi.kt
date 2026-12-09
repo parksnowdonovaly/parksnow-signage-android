@@ -43,6 +43,7 @@ internal class ContentApi(private val repository: ContentRepository, private val
                 Method.POST -> upload(request)
                 else -> methods("GET, POST")
             }
+            "/api/v1/media/clock" -> if (request.method == Method.POST) json(Status.CREATED, repository.addClock(body(request))) else methods("POST")
             "/api/v1/media/order" -> if (request.method == Method.PUT) json(Status.OK, repository.order(body(request))) else methods("PUT")
             "/api/v1/program" -> when (request.method) {
                 Method.GET -> json(Status.OK, repository.program())
@@ -84,6 +85,7 @@ internal class ContentApi(private val repository: ContentRepository, private val
         if (match.groupValues[2].isNotEmpty()) {
             if (request.method != Method.GET) return methods("GET")
             val media = repository.file(id)
+            if (media.isClock) return problem(Status.NOT_FOUND, "not_found")
             return if (match.groupValues[2] == "/file") download(request, media) else preview(media)
         }
         return when (request.method) {
@@ -238,6 +240,6 @@ internal class ContentApi(private val repository: ContentRepository, private val
 
     companion object {
         private const val TAG = "ParkSnowContent"
-        private val MEDIA_ROUTE = Regex("/api/v1/media/([0-9]{13}-[0-9a-f-]{36}\\.(?:mp4|jpg|png|webp))(/preview|/file)?")
+        private val MEDIA_ROUTE = Regex("/api/v1/media/([0-9]{13}-[0-9a-f-]{36}\\.(?:mp4|jpg|png|webp)|clock-[0-9a-f-]{36})(/preview|/file)?")
     }
 }

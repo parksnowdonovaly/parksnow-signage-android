@@ -143,14 +143,46 @@ class OfflinePlaybackTest {
             notices.delete(urgent.id)
             notices.delete(exclusive.id)
             waitUntil { isPlaying(launched) }
-            context.getSharedPreferences("device-settings", 0).edit().putBoolean("clockEnabled", true)
-                .putInt("clockEvery", 1).putInt("clockSeconds", 5).putBoolean("muted", true).commit()
+            val clock = repository.addClock(org.json.JSONObject().put("title", "Hodiny · Donovaly").put("seconds", 2))
+            val clockId = clock.getString("id")
+            val sequence = listOf(videoId, clockId, imageId)
+            program(listOf(PlaylistItem(videoId, 3), PlaylistItem(clockId, 2), PlaylistItem(imageId, 1)))
             waitUntil { isClock(launched) }
-            waitUntil { isPlaying(launched) }
-            launched.onActivity { assertEquals(0f, it.findViewById<PlayerView>(R.id.offline_player).player!!.volume) }
-            context.getSharedPreferences("device-settings", 0).edit().clear().commit()
+            launched.onActivity { assertEquals(clockId, it.findViewById<PlayerView>(R.id.offline_player).player!!.currentMediaItem!!.mediaId) }
+            assertTrue("Clock can be paused", PlaybackControl.execute("pause"))
+            SystemClock.sleep(2500)
+            assertTrue("Paused clock must remain the current item", isClock(launched))
+            assertTrue(PlaybackControl.execute("resume"))
+            val observed = java.util.Collections.synchronizedList(mutableListOf<String>())
+            launched.onActivity {
+                it.findViewById<PlayerView>(R.id.offline_player).player!!.addListener(object : Player.Listener {
+                    override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
+                        if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)
+                            item?.mediaId?.let(observed::add)
+                    }
+                })
+            }
+            waitUntil(22000) { observed.size >= 7 }
+            val actual = observed.take(7)
+            assertTrue("Clock was skipped: $actual", actual.contains(clockId))
+            actual.zipWithNext().forEach { (before, after) ->
+                assertEquals("Wrong mixed order", sequence[(sequence.indexOf(before) + 1) % sequence.size], after)
+            }
+            waitUntil { isClock(launched) }
+            assertTrue(PlaybackControl.execute("next"))
+            launched.onActivity { assertEquals(imageId, it.findViewById<PlayerView>(R.id.offline_player).player!!.currentMediaItem!!.mediaId) }
+            assertFalse(isClock(launched))
+            program(listOf(PlaylistItem(clockId, 2)))
+            waitUntil { isClock(launched) }
+            waitUntil(6000) { var count = 0; launched.onActivity { count = it.findViewById<PlayerView>(R.id.offline_player).player!!.mediaItemCount }; count == 1 }
+            SystemClock.sleep(4500)
+            assertTrue("A single clock loops", isClock(launched))
             program(emptyList())
-            waitUntil { isClock(launched) }
+            waitUntil {
+                var count = -1
+                launched.onActivity { count = it.findViewById<PlayerView>(R.id.offline_player).player?.mediaItemCount ?: 0 }
+                count == 0 && isClock(launched)
+            }
             val alone = notices.save(notice("Without media", "interleave").json(), null)
             waitUntil { headline(launched) == "\"Without media\"" }
             notices.delete(alone.id)
@@ -199,8 +231,9 @@ class OfflinePlaybackTest {
                 ready.countDown()
             }
         }
-        assertTrue("WebView did not respond", ready.await(3, TimeUnit.SECONDS))
-        return result
+        // A page transition can discard an in-flight JS callback. The outer wait checks
+        // the actual rendered headline again, with its own deadline.
+        return if (ready.await(500, TimeUnit.MILLISECONDS)) result else null
     }
 
     private fun waitUntil(timeout: Long = 12000, condition: () -> Boolean) {
