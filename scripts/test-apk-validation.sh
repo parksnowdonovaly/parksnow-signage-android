@@ -20,4 +20,7 @@ cp app/build/outputs/apk/debug/app-debug.apk "$fixture_dir/wrong-package.apk"
 for apk in candidate.apk wrong-package.apk wrong-signer.apk; do
     "$adb" -s "$serial" shell "run-as sk.parksnow.signage.verification sh -c 'cat > cache/$apk'" < "$fixture_dir/$apk"
 done
-"$adb" -s "$serial" shell am instrument -w -e class sk.parksnow.signage.maintenance.ApkValidationTest sk.parksnow.signage.verification.test/androidx.test.runner.AndroidJUnitRunner
+"$adb" -s "$serial" shell am instrument -w -e class sk.parksnow.signage.maintenance.ApkValidationTest sk.parksnow.signage.verification.test/androidx.test.runner.AndroidJUnitRunner > "$fixture_dir/results.txt"
+cat "$fixture_dir/results.txt"
+# adb can exit successfully even when instrumentation reports a failure.
+grep -q '^OK (1 test)' "$fixture_dir/results.txt"

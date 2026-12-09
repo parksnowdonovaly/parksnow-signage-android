@@ -1,4 +1,4 @@
-# Stav pôvodného zadania – 8. december 2026
+# Stav pôvodného zadania – 9. december 2026
 
 | Oblasť | Implementované v APK | Čo sa ešte musí overiť alebo dokončiť |
 | --- | --- | --- |
@@ -13,7 +13,7 @@
 | Philips | Model/power/source GET; jednorazovo schválený Custom; zdokumentovaný power on/off s vlastným lokálnym povolením | Test firmvéru; návrat QEX→ParkSnow je zatiaľ používateľská akcia cez notifikáciu |
 | Podiel reklamného času | Uloženie percent, cyklu, dní/času a deterministický výpočet slotov; vynútené vypnutie | Automatické vykonávanie, spoľahlivý obojsmerný prechod, manuálny override a meranie skutočne viditeľného QEX vyžadujú podporované a overené rozhranie. Plán sa nevykazuje ako odvysielaná reklama |
 | Aktualizácie | GitHub Stable/Beta, streamované APK, digest a kryptografický podpis, kontrola balíka/verzie, lokálne systémové potvrdenie, záloha a obnoviteľný stav | Repozitár a distribučný podpisový kľúč zatiaľ nie sú nastavené. Úspešná systémová inštalácia sa musí potvrdiť; emulátor predtým zobrazil potvrdenie, ale Play Protect inštaláciu odmietol |
-| Obnova a diagnostika | Šifrovaný export/restore, migrácia starších konfiguračných polí, transakčný žurnál, technický export a ohraničené logy | Automatický downgrade APK sa nesľubuje; samostatná aktualizácia web assets je zatiaľ architektonicky oddelená budúca funkcia |
+| Obnova a diagnostika | Šifrovaný export/restore, migrácia starších konfiguračných polí, transakčný žurnál, technický export, sieťový stav, deklarované dekodéry, prehliadač logov a bezpečné čistenie nedokončených uploadov | Automatický downgrade APK sa nesľubuje; samostatná aktualizácia web assets je zatiaľ architektonicky oddelená budúca funkcia |
 
 Stav viditeľnosti Android aktivity nie je dôkazom fyzicky zobrazeného zdroja na profesionálnom paneli. Aplikácia nevytvára vymyslené výkazy QEX. Automatické striedanie nemožno aktivovať ani priamou API požiadavkou. Žiadny výsledok emulátora nepotvrdzuje vlastnosti Philipsu.
 
@@ -33,3 +33,11 @@ Stav viditeľnosti Android aktivity nie je dôkazom fyzicky zobrazeného zdroja 
 - Test prehrávača overil niekoľko prechodov video → hodiny → obrázok, pauzu hodín, preskočenie a slučku samostatných hodín. Testy úložiska overili poradie, plánovanie, šifrovanú zálohu/obnovu a odstránenie.
 - Chrome nad serverom emulátora overil pridanie hodín, nahratie dvoch súborov cez dialóg, presun hodín medzi súbory, zmenu trvania, zachovanie po obnovení stránky a mobilný rozmer 390 px. Náhľad načítal fotografiu aj písmo lokálne. API overilo Admin/Editor, odmietnutie neprihlásených a cudzieho Originu a validáciu trvania.
 - Plán vytvorený cez web sa na emulátore prehral dvakrát v poradí video → hodiny → obrázok; priebeh sa overil cez stav prehrávača.
+
+## Prevádzková diagnostika – 9. december 2026
+
+- Sieť, DNS/brány, dekodéry H.264/H.265 a deklarované režimy, lokálny čas/pásmo, limity/rezerva úložiska a filtrovaný prehliadač logov sú dostupné Adminovi. Nevykonávajú sieťové skenovanie.
+- Čistenie obnoví miesto po prerušených uploadoch pri štarte aplikácie aj na požiadanie; aktívne nahrávanie zdieľaný zámok chráni pred čistením.
+- 30 jednotkových testov a 17 instrumentačných testov prešlo. Samostatný test so skutočnými APK navyše overil podpis, integritu, balík a verziu; v hlavnej sade je bez pripravených fixtures označený ako preskočený.
+- Reálny Chrome nad serverom emulátora overil nové panely, filtrovanie logov, potvrdenie čistenia, SK/EN a šírku 390 px. Samostatne sa overilo automatické čistenie pri štarte a diagnostický export bez testovacích hesiel/tokenov.
+- Systémové zálohovanie Androidu zostalo na výslovnú žiadosť používateľa zapnuté; jeho pravidlá sa nemenili.

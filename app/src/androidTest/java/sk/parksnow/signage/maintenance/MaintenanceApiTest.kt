@@ -59,13 +59,27 @@ class MaintenanceApiTest {
         try {
             Accounts(context).setup("test-admin", "Account-password-123")
             server.start(5000, true)
-            for (route in listOf("diagnostics", "diagnostics/export", "backup", "restore", "backup/status", "updates", "updates/config", "updates/check", "updates/download", "updates/install")) {
+            for (route in listOf("diagnostics", "diagnostics/export", "diagnostics/details", "diagnostics/logs", "storage/cleanup", "backup", "restore", "backup/status", "updates", "updates/config", "updates/check", "updates/download", "updates/install")) {
                 assertEquals(route, 401, request(route, token = null).first)
                 assertEquals(route, 403, request(route, token = "editor-test").first)
             }
             assertEquals(403, request("diagnostics", origin = "https://untrusted.invalid").first)
             assertEquals(405, request("restore").first)
             assertEquals(200, request("diagnostics").first)
+            assertEquals(405, request("storage/cleanup").first)
+            assertEquals(403, request("storage/cleanup", "POST", origin = "https://untrusted.invalid").first)
+            val details = request("diagnostics/details")
+            assertEquals(200, details.first)
+            val health = JSONObject(details.second)
+            assertTrue(health.getJSONObject("network").getBoolean("available"))
+            assertTrue(health.getJSONObject("network").getBoolean("networkPermission"))
+            assertTrue(health.getJSONObject("decoders").getBoolean("available"))
+            assertTrue(health.getJSONObject("storage").getLong("reserveBytes") > 0)
+            val logs = request("diagnostics/logs")
+            assertEquals(200, logs.first)
+            assertTrue(JSONObject(logs.second).getJSONArray("events").length() <= 250)
+            assertEquals(200, request("storage/cleanup", "POST").first)
+            assertEquals(200, request("diagnostics/export").first)
             val exported = request("backup", "POST", body = JSONObject().put("password", "Backup-password-test"))
             assertEquals(200, exported.first)
             assertFalse(exported.second.contains("test-admin"))

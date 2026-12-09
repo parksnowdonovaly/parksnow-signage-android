@@ -1,5 +1,7 @@
+import { deviceDiagnostics } from '/assets/diagnostics.js';
 const labels = {
   sk: {
+    done: 'Hotovo.', version: 'Verzia aplikácie', deviceTime: 'Čas zariadenia', timezone: 'Časové pásmo',
     updates: 'Aktualizácie', backup: 'Záloha a obnova', diagnostics: 'Diagnostika',
     repository: 'GitHub repozitár (vlastník/názov)', channel: 'Kanál', save: 'Uložiť', check: 'Skontrolovať aktualizácie',
     download: 'Stiahnuť APK', install: 'Pripraviť inštaláciu', current: 'Nainštalovaná verzia', available: 'Dostupná verzia',
@@ -11,6 +13,7 @@ const labels = {
     installHelp: 'Na TV otvorte Nastavenia → Aktualizácie → Otvoriť inštaláciu alebo notifikáciu ParkSnow. Android si vyžiada potvrdenie.',
     installConfirm: 'Pripraviť aktualizáciu na potvrdenie na TV? Po potvrdení Android pri výmene APK ukončí aktuálne prehrávanie.',
     refresh: 'Obnoviť', exportDiagnostics: 'Exportovať diagnostiku', loading: 'Pracujem…', saved: 'Uložené.',
+    upload_busy: 'Prebieha nahrávanie. Čistenie skúste po jeho dokončení.',
     failed: 'Operácia sa nepodarila. Skontrolujte spojenie a zadané údaje.',
     idle: 'Zdroj aktualizácií ešte nebol skontrolovaný.', checking: 'Kontrolujem GitHub Releases…', up_to_date: 'Nie je dostupná novšia vhodná verzia.',
     downloading: 'Sťahujem APK', verifying: 'Overujem podpis a integritu APK…', ready: 'APK je overené a pripravené.',
@@ -29,6 +32,7 @@ const labels = {
     diagnosticsHelp: 'Export obsahuje technický stav a obmedzené prevádzkové logy. Stav zobrazovania QEX zatiaľ nevieme spoľahlivo merať.',
   },
   en: {
+    done: 'Done.', version: 'App version', deviceTime: 'Device time', timezone: 'Time zone',
     updates: 'Updates', backup: 'Backup and restore', diagnostics: 'Diagnostics',
     repository: 'GitHub repository (owner/name)', channel: 'Channel', save: 'Save', check: 'Check for updates',
     download: 'Download APK', install: 'Prepare installation', current: 'Installed version', available: 'Available version',
@@ -40,6 +44,7 @@ const labels = {
     installHelp: 'On the TV open Settings → Updates → Open installer, or the ParkSnow notification. Android will request confirmation.',
     installConfirm: 'Prepare this update for confirmation on the TV? Once confirmed, Android will close playback while replacing the APK.',
     refresh: 'Refresh', exportDiagnostics: 'Export diagnostics', loading: 'Working…', saved: 'Saved.',
+    upload_busy: 'An upload is in progress. Try cleanup after it finishes.',
     failed: 'The operation failed. Check your connection and input.',
     idle: 'Update source has not been checked.', checking: 'Checking GitHub Releases…', up_to_date: 'No newer compatible release is available.',
     downloading: 'Downloading APK', verifying: 'Verifying APK signature and integrity…', ready: 'APK verified and ready.',
@@ -78,7 +83,7 @@ export function mountMaintenance(root, { request, language, onRestored }) {
     busy = true; const epoch = generation;
     message.textContent = t('loading'); message.className = 'content-message';
     root.querySelectorAll('button').forEach(b => b.disabled = true);
-    try { await action(); if (epoch === generation) message.textContent = t('saved'); }
+    try { await action(); if (epoch === generation) message.textContent = t('done'); }
     catch (error) { if (epoch === generation) { message.textContent = labels[language()][error.message] || t('failed'); message.className = 'error'; } }
     finally { if (epoch === generation) { busy = false; root.querySelectorAll('button').forEach(b => b.disabled = false); if (view === 'updates') showUpdateState(); } }
   }
@@ -159,14 +164,16 @@ export function mountMaintenance(root, { request, language, onRestored }) {
       async function load() {
         const epoch = generation; const data = await request(path('diagnostics')); if (epoch !== generation) return;
         metrics.replaceChildren();
-        const rows = { model: data.model, android: `${data.android} (SDK ${data.sdk})`,
+        const rows = { model: data.model, version: data.version,
+          deviceTime: new Date(data.generatedAt).toLocaleString(language() === 'sk' ? 'sk-SK' : 'en-GB', { timeZone: data.timeZone }), timezone: data.timeZone, android: `${data.android} (SDK ${data.sdk})`,
           ram: `${bytes(data.ramFreeBytes)} / ${bytes(data.ramTotalBytes)}`, storage: `${bytes(data.storageFreeBytes)} / ${bytes(data.storageTotalBytes)}`,
           heap: `${Math.round(data.appPssBytes / 1024 ** 2)} MB`, resolution: data.resolution, addresses: data.addresses.join(', '),
-          playback: t(data.playbackVisible ? 'yes' : 'no'), playbackError: data.lastPlaybackError || t('none'), uptime: `${Math.floor(data.deviceUptimeSeconds / 3600)} h` };
+          playback: t(data.playbackVisible ? 'yes' : 'no'), playbackError: data.lastPlaybackError || t('none'), uptime: `${Math.floor(data.deviceUptimeSeconds / 3600)} h ${Math.floor(data.deviceUptimeSeconds / 60) % 60} min` };
         for (const [key, value] of Object.entries(rows)) { const row = node('div'); row.append(node('dt', t(key)), node('dd', value)); metrics.append(row); }
       }
       info.append(button('refresh', load), button('exportDiagnostics', async () => download(await request(path('diagnostics/export')), 'parksnow-diagnostics.json')));
-      perform(load);
+      const loadDetails = deviceDiagnostics(root, { request, language, perform, confirmAction });
+      perform(async () => { await load(); await loadDetails(); });
     }
   }
   return { show(next, admin) {

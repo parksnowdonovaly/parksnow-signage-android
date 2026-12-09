@@ -58,7 +58,7 @@ internal class LocalMediaStore(context: Context) {
         val exactLength = if (bounded) checkNotNull(knownSize) else null
         importLock.withLock {
             if (!directory.mkdirs() && !directory.isDirectory) throw IOException("Media directory unavailable")
-            directory.listFiles { file -> file.name.endsWith(".part") }?.forEach { it.delete() }
+            removeTemporaryFiles()
             val media = readMedia()
             val used = media.sumOf { it.file.length() }
             checkCapacity(knownSize ?: 1L, used)
@@ -95,6 +95,36 @@ internal class LocalMediaStore(context: Context) {
                 temporary.delete()
             }
         }
+    }
+
+    fun storageStatus(): org.json.JSONObject {
+        val files = readMedia()
+        val temporary = temporaryFiles()
+        return org.json.JSONObject().put("mediaCount", files.size).put("mediaBytes", files.sumOf { it.file.length() })
+            .put("limitBytes", deviceSettings.mediaLimitBytes).put("reserveBytes", deviceSettings.reserveBytes)
+            .put("freeBytes", directory.takeIf { it.isDirectory }?.usableSpace ?: appContext.noBackupFilesDir.usableSpace)
+            .put("temporaryCount", temporary.size).put("temporaryBytes", temporary.sumOf { it.length() })
+    }
+
+    // Share the upload lock. Never remove an active transfer, a published file or configuration.
+    fun cleanupInterruptedUploads(): org.json.JSONObject {
+        check(importLock.tryLock()) { "upload_busy" }
+        return try { removeTemporaryFiles() } finally { importLock.unlock() }
+    }
+
+    private fun temporaryFiles() = directory.listFiles().orEmpty()
+        .filter { it.isFile && it.name.startsWith("import-") && it.name.endsWith(".part") }
+
+    private fun removeTemporaryFiles(): org.json.JSONObject {
+        var removed = 0
+        var bytes = 0L
+        var failed = 0
+        for (file in temporaryFiles()) {
+            val size = file.length()
+            if (file.delete()) { removed++; bytes += size } else failed++
+        }
+        if (removed > 0) sk.parksnow.signage.maintenance.AppLog.event("upload_cleanup", "files_$removed")
+        return org.json.JSONObject().put("removedFiles", removed).put("freedBytes", bytes).put("failedFiles", failed)
     }
 
     private fun readMedia(): List<LocalMedia> = directory.listFiles().orEmpty()

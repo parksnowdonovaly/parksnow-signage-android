@@ -43,14 +43,28 @@ Server načítava frontend cez izolovaný mapový adaptér `AdminAsset`; dnes po
 
 Zobrazuje verziu, model, Android SDK, dobu behu zariadenia, pamäť, úložisko, rozlíšenie, lokálne IPv4 adresy, focus prehrávača a poslednú chybu Media3. Údaj o focuse nepredstavuje overený reklamný čas. QEX sa vykazuje ako neznámy.
 
-Export obsahuje rovnaké údaje a štruktúrované prevádzkové udalosti. Logy sa zapisujú mimo prehrávacieho vlákna, front má 128 položiek a rotácia najviac 4 × 256 KiB. Pri nedostatku miesta sa logovanie vynechá. Nezbiera sa logcat iných aplikácií, telá požiadaviek, prihlasovacie údaje, setup kódy ani session tokeny. Nevykonáva sa ľubovoľný ping/shell alebo skenovanie siete.
+Administrácia navyše zobrazuje:
+
+- Predvolenú sieť, rozhranie, IPv4/IPv6 adresy, DNS, predvolenú bránu, Wi-Fi/Ethernet/VPN, stav overenia internetu a účtované pripojenie. Ide o čítanie stavu Androidu; bez pingov, skenovania alebo závislosti od internetu. Chýbajúca predvolená sieť neznamená, že je nedostupné každé lokálne rozhranie.
+- H.264/H.265 dekodéry a nimi deklarované 1080p60, 4K30 a 4K60. Hardvérový príznak hlási výrobca od API 29; na staršom Androide sa uvádza neznámy. Toto nie je meranie plynulosti ani potvrdenie kompatibility konkrétneho videa.
+- Počet mediálnych súborov, využitie limitu, rezervu, voľné miesto a nedokončené uploady. Hodiny nemajú mediálny súbor, preto sa do počtu súborov ani bajtov nezapočítavajú.
+- Najnovších 250 udalostí s vyhľadávaním a filtrom chýb/upozornení. Pri bežnom prehrávaní sa diagnostické prehľady neobnovujú na pozadí; nové údaje vyžiada otvorenie stránky alebo tlačidlo Obnoviť diagnostiku.
+
+Čistenie odstraňuje iba súbory `media/import-*.part`. Pri aktívnom uploade vráti `409 upload_busy`, bez čakania na koniec veľkého súboru a bez mazania. Rovnaké čistenie prebehne mimo hlavného vlákna po štarte aplikácie a pred ďalším importom. Publikované médiá, účty, QEX a konfigurácia zostávajú nedotknuté. Po chybe mazania odpoveď obsahuje počet neodstránených súborov.
+
+Použité rozhrania: [ConnectivityManager](https://developer.android.com/reference/android/net/ConnectivityManager), [MediaCodecInfo](https://developer.android.com/reference/android/media/MediaCodecInfo), [VideoCapabilities](https://developer.android.com/reference/android/media/MediaCodecInfo.VideoCapabilities). Nové oprávnenie `ACCESS_NETWORK_STATE` slúži iba na čítanie sieťového stavu.
+
+Export obsahuje rovnaké údaje, sieť, dekodéry, stav úložiska a štruktúrované prevádzkové udalosti. Logy sa zapisujú mimo prehrávacieho vlákna, front má 128 položiek a rotácia najviac 4 × 256 KiB. Pri nedostatku miesta sa logovanie vynechá. Nezbiera sa logcat iných aplikácií, telá požiadaviek, prihlasovacie údaje, setup kódy ani session tokeny. Nevykonáva sa ľubovoľný ping/shell alebo skenovanie siete.
 
 ## REST API
 
 | Metóda | Cesta za `/api/v1/maintenance/` | Význam |
 | --- | --- | --- |
 | GET | `diagnostics` | Stav zariadenia |
-| GET | `diagnostics/export` | Stav a rotované logy |
+| GET | `diagnostics/details` | Sieť, deklarované dekodéry a úložisko; iba čítanie |
+| GET | `diagnostics/logs` | Najnovších 250 udalostí, najnovšie prvé; `total` a `limit` |
+| GET | `diagnostics/export` | Stav, podrobná diagnostika a všetky zachované rotované logy |
+| POST | `storage/cleanup` | Vyčistí iba nedokončené uploady; `removedFiles`, `freedBytes`, `failedFiles`; `409 upload_busy` pri aktívnom nahrávaní |
 | POST | `backup` | JSON `{password, recovery?: boolean}`, odpoveď je šifrovaná záloha |
 | GET | `backup/status` | Dostupnosť predchádzajúcej konfigurácie |
 | POST | `restore` | JSON `{password, backup}`, po úspechu zaniknú relácie |
@@ -68,3 +82,5 @@ Export obsahuje rovnaké údaje a štruktúrované prevádzkové udalosti. Logy 
 - Chrome s HTTPS serverom emulátora overil desktop/mobile, SK/EN, nastavenie aktualizácií, šifrovaný export, potvrdenú obnovu, opätovné prihlásenie a diagnostický export. Neboli potrebné externé webové zdroje.
 - PackageInstaller zobrazil systémové potvrdenie. Play Protect následne odmietol testovaciu APK ako neznámeho vývojára. Ochrana nebola vypnutá ani obídená. Odmietnutie bolo zaznamenané ako installer_status_3 a kontrolné súčty účtov, programu a videa zostali rovnaké. Automatická záloha pred inštaláciou vznikla.
 - Úspešná samoaktualizácia vrátane MY_PACKAGE_REPLACED, živé vydanie v GitHub Releases a fyzický Philips zostávajú na záverečné overenie. Zatiaľ neexistuje GitHub repozitár ani distribučný podpisový kľúč.
+
+Systémové zálohovanie Androidu zostáva zapnuté podľa voľby používateľa. Šifrovaný export ParkSnow je naďalej samostatnou možnosťou zálohy konfigurácie.

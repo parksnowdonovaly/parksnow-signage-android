@@ -114,6 +114,7 @@ class LocalServerService : Service() {
             "/assets/add-content.js" to readAdminAsset("add-content.js", "text/javascript"),
             "/assets/device.js" to readAdminAsset("device.js", "text/javascript"),
             "/assets/maintenance.js" to readAdminAsset("maintenance.js", "text/javascript"),
+            "/assets/diagnostics.js" to readAdminAsset("diagnostics.js", "text/javascript"),
             "/assets/content.js" to readAdminAsset("content.js", "text/javascript"),
             "/assets/accounts.js" to readAdminAsset("accounts.js", "text/javascript"),
             "/assets/display.js" to readAdminAsset("display.js", "text/javascript"),
