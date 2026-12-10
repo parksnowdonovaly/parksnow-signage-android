@@ -59,13 +59,15 @@ class MaintenanceApiTest {
         try {
             Accounts(context).setup("test-admin", "Account-password-123")
             server.start(5000, true)
-            for (route in listOf("diagnostics", "diagnostics/export", "diagnostics/details", "diagnostics/logs", "storage/cleanup", "backup", "restore", "backup/status", "updates", "updates/config", "updates/check", "updates/download", "updates/install")) {
+            for (route in listOf("diagnostics", "diagnostics/export", "diagnostics/playback", "diagnostics/details", "diagnostics/logs", "storage/cleanup", "backup", "restore", "backup/status", "updates", "updates/config", "updates/check", "updates/download", "updates/install")) {
                 assertEquals(route, 401, request(route, token = null).first)
                 assertEquals(route, 403, request(route, token = "editor-test").first)
             }
             assertEquals(403, request("diagnostics", origin = "https://untrusted.invalid").first)
             assertEquals(405, request("restore").first)
             assertEquals(200, request("diagnostics").first)
+            assertEquals(200, request("diagnostics/playback").first)
+            assertEquals(405, request("diagnostics/playback", "POST").first)
             assertEquals(405, request("storage/cleanup").first)
             assertEquals(403, request("storage/cleanup", "POST", origin = "https://untrusted.invalid").first)
             val details = request("diagnostics/details")

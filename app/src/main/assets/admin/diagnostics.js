@@ -1,5 +1,14 @@
 const words = {
   sk: {
+    playbackHealth: 'Stav a výkon prehrávania', playbackHelp: 'Živé údaje nášho prehrávača, obnovené každé 2 sekundy. Snímky sú súčty v aktuálnej relácii vrátane prednačítania. Nejde o dôkaz zobrazenia reklám na paneli ani o výkazy QEX.',
+    instances: 'Deklarovaný limit súbežných dekodérov', instancesHelp: 'Počet hlási výrobca. Nezaručuje súčasné prehrávanie rovnakého počtu 4K videí.',
+    noPlayback: 'Prehrávač zatiaľ neposkytol meranie.', liveUnavailable: 'Živé údaje sa nepodarilo obnoviť. Zobrazené je posledné meranie.',
+    state: 'Stav', mode: 'Režim', activity: 'Bežný prehrávač', overlay: 'Prekrytie · viditeľnosť neoverená', format: 'Aktuálne video', decoder: 'Aktívne dekodéry',
+    renderedFrames: 'Vykreslené snímky', droppedFrames: 'Zahodené snímky', skippedFrames: 'Preskočené snímky', droppedPercent: 'Podiel zahodených',
+    maxConsecutiveDroppedFrames: 'Najviac zahodených za sebou', buffering: 'Čakanie na dáta', recoveries: 'Pokusy o obnovu', stalls: 'Zistené zaseknutia', transitions: 'Dokončené prechody', sampledAt: 'Čas merania',
+    playing: 'Prehráva sa', bufferingState: 'Načítava sa', paused: 'Pozastavené obsluhou', suspended: 'Prehrávač nie je aktívny', ready: 'Pripravený / systémová pauza', idle: 'Čaká na obsah', ended: 'Dokončené', clock: 'Hodiny', notice: 'Oznam',
+    playback_stalled: 'Zaseknutá časová os videa', playback_recovery: 'Obnova prehrávania', playback_recovery_failed: 'Obnova nepomohla', overlay_started: 'Spustené prekrytie', overlay_stopped: 'Vypnuté prekrytie',
+
     network: 'Sieť', codecs: 'Video dekodéry', storage: 'Úložisko médií', logs: 'Prevádzkové logy', refresh: 'Obnoviť diagnostiku',
     connection: 'Predvolená sieť', connected: 'Pripojená', disconnected: 'Nie je dostupná', interface: 'Rozhranie', addresses: 'IP adresy',
     dns: 'DNS servery', gateways: 'Predvolená brána', internet: 'Internet overený Androidom', metered: 'Účtované pripojenie',
@@ -19,6 +28,15 @@ const words = {
     update_installed: 'Aktualizácia nainštalovaná', update_install_failed: 'Inštalácia zlyhala', update_error: 'Chyba aktualizácie', display_power: 'Ovládanie napájania',
   },
   en: {
+    playbackHealth: 'Playback health and performance', playbackHelp: 'Live diagnostics from our player, refreshed every 2 seconds. Frame counts cover this session, including preloading. They are not proof of display or QEX advertising reports.',
+    instances: 'Reported concurrent decoder limit', instancesHelp: 'Reported by the manufacturer. Does not guarantee the same number of simultaneous 4K streams.',
+    noPlayback: 'No playback measurements yet.', liveUnavailable: 'Live refresh failed. Showing the last available sample.',
+    state: 'State', mode: 'Mode', activity: 'Standard player', overlay: 'Overlay · visibility unverified', format: 'Current video', decoder: 'Active decoders',
+    renderedFrames: 'Rendered frames', droppedFrames: 'Dropped frames', skippedFrames: 'Skipped frames', droppedPercent: 'Dropped percentage',
+    maxConsecutiveDroppedFrames: 'Maximum consecutive drops', buffering: 'Buffering time', recoveries: 'Recovery attempts', stalls: 'Detected stalls', transitions: 'Completed transitions', sampledAt: 'Sample time',
+    playing: 'Playing', bufferingState: 'Buffering', paused: 'Paused by operator', suspended: 'Player inactive', ready: 'Ready / system pause', idle: 'Waiting for content', ended: 'Ended', clock: 'Clock', notice: 'Announcement',
+    playback_stalled: 'Video timeline stalled', playback_recovery: 'Playback recovery', playback_recovery_failed: 'Recovery failed', overlay_started: 'Overlay started', overlay_stopped: 'Overlay stopped',
+
     network: 'Network', codecs: 'Video decoders', storage: 'Media storage', logs: 'Operational logs', refresh: 'Refresh diagnostics',
     connection: 'Default network', connected: 'Connected', disconnected: 'Unavailable', interface: 'Interface', addresses: 'IP addresses',
     dns: 'DNS servers', gateways: 'Default gateway', internet: 'Internet validated by Android', metered: 'Metered connection',
@@ -45,9 +63,13 @@ export function deviceDiagnostics(root, { request, language, perform, confirmAct
   const t = key => words[language()][key] || key;
   const wrapper = n('div', '', 'content-stack device-diagnostics'); root.append(wrapper);
   const section = key => { const node = n('section', '', 'panel content-stack'); node.append(n('h2', t(key))); wrapper.append(node); return node; };
+  const playback = section('playbackHealth');
+  const playbackRows = n('dl', '', 'metrics playback-health-metrics'), liveStatus = n('p');
+  playback.append(n('p', t('playbackHelp')), playbackRows, liveStatus);
+  let loading = false, polling = false;
   const network = section('network'), codecs = section('codecs'), storage = section('storage'), logs = section('logs');
   const networkRows = n('dl', '', 'metrics'); network.append(n('p', t('networkHelp')), networkRows);
-  const codecRows = n('div', '', 'decoder-list'); codecs.append(n('p', t('codecHelp')), codecRows);
+  const codecRows = n('div', '', 'decoder-list'); codecs.append(n('p', t('codecHelp')), codecRows, n('p', t('instancesHelp')));
   const storageRows = n('dl', '', 'metrics'), storageNotice = n('p'); storageNotice.setAttribute('role', 'status');
   const clean = n('button', t('clean'), 'secondary'); clean.type = 'button'; storage.append(storageRows, clean, storageNotice);
   const actions = n('div', '', 'diagnostic-filters');
@@ -64,7 +86,7 @@ export function deviceDiagnostics(root, { request, language, perform, confirmAct
     logRows.replaceChildren();
     const query = search.value.toLocaleLowerCase();
     for (const item of events) {
-      const error = /error|failed|deferred/.test(item.event);
+      const error = /error|failed|deferred|stalled/.test(item.event);
       if (filter.value === 'errors' && !error) continue;
       if (![item.event, item.code, t(item.event)].join(' ').toLocaleLowerCase().includes(query)) continue;
       const row = n('li', '', 'diagnostic-event' + (error ? ' diagnostic-event-error' : ''));
@@ -75,37 +97,72 @@ export function deviceDiagnostics(root, { request, language, perform, confirmAct
     if (!logRows.children.length) logRows.append(n('li', t('empty'), 'muted'));
   }
   search.oninput = filter.onchange = drawLogs;
-  async function load() {
-    const data = await request('/maintenance/diagnostics/details');
-    const recent = await request('/maintenance/diagnostics/logs');
+  function drawPlayback(data) {
+    playbackRows.replaceChildren(); liveStatus.textContent = '';
+    if (!data.available) { metric(playbackRows, 'state', t('noPlayback')); return; }
+    metric(playbackRows, 'state', t(data.state === 'buffering' ? 'bufferingState' : data.state));
+    metric(playbackRows, 'mode', t(data.mode));
+    const format = data.videoFormat;
+    metric(playbackRows, 'format', format ? `${format.width} × ${format.height} · ${format.mime}${format.frameRate ? ' · ' + format.frameRate + ' fps' : ''}` : '—');
+    metric(playbackRows, 'decoder', data.decoders.map(d => `${d.name} × ${d.instances}`).join(', ') || '—');
+    for (const key of ['renderedFrames', 'droppedFrames', 'skippedFrames', 'maxConsecutiveDroppedFrames', 'stalls', 'recoveries', 'transitions'])
+      metric(playbackRows, key, new Intl.NumberFormat(language()).format(data[key]));
+    metric(playbackRows, 'droppedPercent', data.droppedPercent == null ? '—' : data.droppedPercent.toFixed(2) + ' %');
+    metric(playbackRows, 'buffering', (data.bufferingMs / 1000).toFixed(1) + ' s');
+    metric(playbackRows, 'sampledAt', new Date(data.sampledAt).toLocaleString(language() === 'sk' ? 'sk-SK' : 'en-GB'));
+  }
+  async function pollPlayback() {
     if (!wrapper.isConnected) return;
-    networkRows.replaceChildren(); codecRows.replaceChildren(); storageRows.replaceChildren();
-    const net = data.network;
-    if (!net.available) metric(networkRows, 'connection', t('unavailable'));
-    else {
-      metric(networkRows, 'connection', t(net.connected ? 'connected' : 'disconnected'));
-      metric(networkRows, 'interface', [net.interface, ...(net.transports || []).map(x => ({wifi: 'Wi-Fi', ethernet: 'Ethernet', vpn: 'VPN', cellular: 'Mobile'})[x] || x)].filter(Boolean).join(' · ') || '—');
-      for (const key of ['addresses', 'dns', 'gateways']) metric(networkRows, key, net[key].join(', ') || '—');
-      metric(networkRows, 'internet', boolean(net.validated)); metric(networkRows, 'metered', boolean(net.metered));
-      if (net.captivePortal) networkRows.append(n('p', t('captive'), 'error'));
+    if (loading || document.visibilityState !== 'visible' || !wrapper.getClientRects().length) {
+      setTimeout(pollPlayback, 2000); return;
     }
-    if (!data.decoders.available) codecRows.append(n('p', t('unavailable')));
-    else if (!data.decoders.items.length) codecRows.append(n('p', t('noCodecs')));
-    for (const codec of data.decoders.items) {
-      const row = n('article', '', 'decoder-card');
-      row.append(n('h3', codec.mime === 'video/avc' ? 'H.264 / AVC' : 'H.265 / HEVC'), n('code', codec.name));
-      row.append(n('p', codec.hardwareAccelerated == null ? t('unknown') : t(codec.hardwareAccelerated ? 'hardware' : 'software')));
-      const modes = n('dl');
-      if (codec.error) row.append(n('p', t('unavailable')));
-      else for (const [key, label] of [['fullHd60', '1080p · 60 fps'], ['uhd30', '4K · 30 fps'], ['uhd60', '4K · 60 fps']]) metric(modes, label, boolean(codec[key]));
-      row.append(modes); codecRows.append(row);
+    loading = true;
+    try {
+      const data = await request('/maintenance/diagnostics/playback');
+      if (wrapper.isConnected) drawPlayback(data);
+    } catch { if (wrapper.isConnected) liveStatus.textContent = t('liveUnavailable'); }
+    finally { loading = false; if (wrapper.isConnected) setTimeout(pollPlayback, 2000); }
+  }
+  async function load() {
+    if (loading) return;
+    loading = true;
+    try {
+      const data = await request('/maintenance/diagnostics/details');
+      const recent = await request('/maintenance/diagnostics/logs');
+      if (!wrapper.isConnected) return;
+      networkRows.replaceChildren(); codecRows.replaceChildren(); storageRows.replaceChildren();
+      drawPlayback(data.playback || {});
+      const net = data.network;
+      if (!net.available) metric(networkRows, 'connection', t('unavailable'));
+      else {
+        metric(networkRows, 'connection', t(net.connected ? 'connected' : 'disconnected'));
+        metric(networkRows, 'interface', [net.interface, ...(net.transports || []).map(x => ({wifi: 'Wi-Fi', ethernet: 'Ethernet', vpn: 'VPN', cellular: 'Mobile'})[x] || x)].filter(Boolean).join(' · ') || '—');
+        for (const key of ['addresses', 'dns', 'gateways']) metric(networkRows, key, net[key].join(', ') || '—');
+        metric(networkRows, 'internet', boolean(net.validated)); metric(networkRows, 'metered', boolean(net.metered));
+        if (net.captivePortal) networkRows.append(n('p', t('captive'), 'error'));
+      }
+      if (!data.decoders.available) codecRows.append(n('p', t('unavailable')));
+      else if (!data.decoders.items.length) codecRows.append(n('p', t('noCodecs')));
+      for (const codec of data.decoders.items) {
+        const row = n('article', '', 'decoder-card');
+        row.append(n('h3', codec.mime === 'video/avc' ? 'H.264 / AVC' : 'H.265 / HEVC'), n('code', codec.name));
+        row.append(n('p', codec.hardwareAccelerated == null ? t('unknown') : t(codec.hardwareAccelerated ? 'hardware' : 'software')));
+        const modes = n('dl');
+        if (codec.error) row.append(n('p', t('unavailable')));
+        else for (const [key, label] of [['fullHd60', '1080p · 60 fps'], ['uhd30', '4K · 30 fps'], ['uhd60', '4K · 60 fps']]) metric(modes, label, boolean(codec[key]));
+        metric(modes, 'instances', codec.maxSupportedInstances == null ? t('unknown') : String(codec.maxSupportedInstances));
+        row.append(modes); codecRows.append(row);
+      }
+      const store = data.storage;
+      metric(storageRows, 'files', String(store.mediaCount)); metric(storageRows, 'used', size(store.mediaBytes) + ' / ' + size(store.limitBytes));
+      metric(storageRows, 'free', size(store.freeBytes)); metric(storageRows, 'reserve', size(store.reserveBytes));
+      metric(storageRows, 'temporary', store.temporaryCount + ' · ' + size(store.temporaryBytes));
+      if (store.freeBytes < store.reserveBytes) storageRows.append(n('p', t('lowSpace'), 'error'));
+      events = recent.events; drawLogs();
+    } finally {
+      loading = false;
+      if (!polling && wrapper.isConnected) { polling = true; setTimeout(pollPlayback, 2000); }
     }
-    const store = data.storage;
-    metric(storageRows, 'files', String(store.mediaCount)); metric(storageRows, 'used', size(store.mediaBytes) + ' / ' + size(store.limitBytes));
-    metric(storageRows, 'free', size(store.freeBytes)); metric(storageRows, 'reserve', size(store.reserveBytes));
-    metric(storageRows, 'temporary', store.temporaryCount + ' · ' + size(store.temporaryBytes));
-    if (store.freeBytes < store.reserveBytes) storageRows.append(n('p', t('lowSpace'), 'error'));
-    events = recent.events; drawLogs();
   }
   clean.onclick = () => perform(async () => {
     if (!await confirmAction(t('cleanConfirm'))) return;

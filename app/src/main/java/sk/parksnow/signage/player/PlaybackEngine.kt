@@ -55,6 +55,9 @@ internal class PlaybackEngine(
     private var clockView: WebView? = null
     private lateinit var emptyView: TextView
     private var player: ExoPlayer? = null
+    private var measurements: sk.parksnow.signage.maintenance.PlaybackMeasurements? = null
+    private val watchdog = StallWatchdog()
+    private var recoveryAttempted = false
     private var loading: Job? = null
     private var resumed = false
     private var userPaused = false
@@ -101,6 +104,8 @@ internal class PlaybackEngine(
                 PlaybackTelemetry.positionMs = player?.currentPosition ?: 0
                 PlaybackTelemetry.playing = player?.isPlaying == true && activeNotice == null
                 if (SystemClock.elapsedRealtime() - lastCheckpoint >= 15_000) checkpoint()
+                publishHealth()
+                if (checkStalledPlayback()) return@launch
                 if (userPaused) { delay(PROGRAM_POLL_MS); continue }
                 val seconds = getSharedPreferences("offline-player", MODE_PRIVATE).getInt("image-seconds", 8)
                 cachedNotices = withContext(Dispatchers.IO) {
@@ -145,6 +150,8 @@ internal class PlaybackEngine(
         resumed = true
         PlaybackTelemetry.visible = canControl() && !silent
         PlaybackControl.handler = controls
+        watchdog.reset()
+        publishHealth()
         if (activeNotice == null && !userPaused) player?.play()
         clockView?.onResume()
     }
@@ -160,6 +167,8 @@ internal class PlaybackEngine(
         player?.pause()
         clockView?.onPause()
         if (ownsControls()) {
+            publishHealth()
+            watchdog.reset()
             PlaybackTelemetry.visible = false
             PlaybackTelemetry.playing = false
             PlaybackControl.handler = null
@@ -174,6 +183,7 @@ internal class PlaybackEngine(
         playerView.player = null
         player?.release()
         player = null
+        measurements = null
         applied = null
         activeNotice = null
         noticeRotation.stop()
@@ -219,12 +229,18 @@ internal class PlaybackEngine(
         val localSource = DefaultMediaSourceFactory(DataSource.Factory { androidx.media3.datasource.DefaultDataSource(this, FileDataSource()) })
         val exo = ExoPlayer.Builder(this, renderers, localSource).build()
         player = exo
+        measurements = sk.parksnow.signage.maintenance.PlaybackMeasurements(exo).also(exo::addAnalyticsListener)
         exo.volume = if (silent || DeviceSettings(applicationContext).muted) 0f else 1f
         exo.repeatMode = Player.REPEAT_MODE_ALL
         exo.preloadConfiguration = ExoPlayer.PreloadConfiguration(2_000_000L)
         exo.setAudioAttributes(AudioAttributes.DEFAULT, !silent)
         exo.addListener(object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                watchdog.reset()
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT ||
+                    reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) recoveryAttempted = false
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)
+                    measurements?.let { it.transitions++ }
                 sk.parksnow.signage.maintenance.PlaybackTelemetry.mediaId = mediaItem?.mediaId
                 synchronizeClock()
                 mediaItem?.localConfiguration?.mimeType?.let { Log.d(TAG, "item=$it reason=$reason") }
@@ -254,22 +270,60 @@ internal class PlaybackEngine(
                 sk.parksnow.signage.maintenance.PlaybackTelemetry.lastError = error.errorCodeName
                 sk.parksnow.signage.maintenance.AppLog.event("playback_error", error.errorCodeName)
                 Log.w(TAG, "Media playback failed: ${error.errorCodeName}", error)
-                val failedItem = exo.currentMediaItem ?: run {
-                    showMessage(R.string.media_playback_failed)
-                    return
-                }
-                lastMediaFailure = SystemClock.elapsedRealtime()
-                failedIds.add(failedItem.mediaId)
-                exo.removeMediaItem(exo.currentMediaItemIndex)
-                if (exo.mediaItemCount == 0) {
-                    showMessage(R.string.media_playback_failed)
-                } else {
-                    exo.prepare()
-                }
+                skipFailedItem(exo)
             }
         })
         playerView.player = exo
         return exo
+    }
+
+    private fun publishHealth() {
+        if (!ownsControls()) return
+        val mode = if (silent) "overlay" else "activity"
+        val sample = measurements?.snapshot(resumed, mode, PlaybackTelemetry.kind, userPaused)
+            ?: org.json.JSONObject().put("available", false).put("active", resumed).put("mode", mode)
+                .put("state", if (resumed) PlaybackTelemetry.kind else "suspended")
+        sk.parksnow.signage.maintenance.PlaybackHealth.publish(sample)
+    }
+
+    private fun checkStalledPlayback(): Boolean {
+        val exo = player ?: return false
+        val item = exo.currentMediaItem
+        val expected = resumed && ownsControls() && canControl() && !userPaused && activeNotice == null &&
+            item?.localConfiguration?.mimeType?.startsWith("video/") == true && exo.playWhenReady &&
+            exo.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE
+        if (!watchdog.stalled(SystemClock.elapsedRealtime(), item?.mediaId, exo.currentPosition, expected)) return false
+        measurements?.let { it.stalls++ }
+        PlaybackTelemetry.lastError = "playback_stalled"
+        sk.parksnow.signage.maintenance.AppLog.event("playback_stalled", if (silent) "overlay" else "activity")
+        if (onFatalError != null) {
+            publishHealth()
+            onFatalError.invoke()
+            return true
+        }
+        if (!recoveryAttempted) {
+            recoveryAttempted = true
+            measurements?.let { it.recoveries++ }
+            // Retry only our existing decoder/timeline. Never launch an Activity or change source.
+            capturePosition()
+            exo.stop()
+            exo.seekTo(exo.currentMediaItemIndex, resumePositionMs)
+            exo.prepare()
+            exo.play()
+            sk.parksnow.signage.maintenance.AppLog.event("playback_recovery", "prepare")
+        } else {
+            sk.parksnow.signage.maintenance.AppLog.event("playback_recovery_failed", "skip")
+            skipFailedItem(exo)
+        }
+        return false
+    }
+
+    private fun skipFailedItem(exo: ExoPlayer) {
+        val failedItem = exo.currentMediaItem ?: run { showMessage(R.string.media_playback_failed); return }
+        lastMediaFailure = SystemClock.elapsedRealtime()
+        failedIds.add(failedItem.mediaId)
+        exo.removeMediaItem(exo.currentMediaItemIndex)
+        if (exo.mediaItemCount == 0) showMessage(R.string.media_playback_failed) else exo.prepare()
     }
 
     private fun capturePosition() {

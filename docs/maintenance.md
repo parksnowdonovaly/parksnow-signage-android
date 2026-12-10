@@ -45,10 +45,11 @@ Zobrazuje verziu, model, Android SDK, dobu behu zariadenia, pamäť, úložisko,
 
 Administrácia navyše zobrazuje:
 
+- [Živý stav prehrávača](playback-health.md): aktívne dekodéry, formát, vykreslené/zahodené snímky a počty zaseknutí/obnovy. Malý endpoint sa načítava každé 2 sekundy iba pri otvorenej a viditeľnej diagnostike.
 - Predvolenú sieť, rozhranie, IPv4/IPv6 adresy, DNS, predvolenú bránu, Wi-Fi/Ethernet/VPN, stav overenia internetu a účtované pripojenie. Ide o čítanie stavu Androidu; bez pingov, skenovania alebo závislosti od internetu. Chýbajúca predvolená sieť neznamená, že je nedostupné každé lokálne rozhranie.
 - H.264/H.265 dekodéry a nimi deklarované 1080p60, 4K30 a 4K60. Hardvérový príznak hlási výrobca od API 29; na staršom Androide sa uvádza neznámy. Toto nie je meranie plynulosti ani potvrdenie kompatibility konkrétneho videa.
 - Počet mediálnych súborov, využitie limitu, rezervu, voľné miesto a nedokončené uploady. Hodiny nemajú mediálny súbor, preto sa do počtu súborov ani bajtov nezapočítavajú.
-- Najnovších 250 udalostí s vyhľadávaním a filtrom chýb/upozornení. Pri bežnom prehrávaní sa diagnostické prehľady neobnovujú na pozadí; nové údaje vyžiada otvorenie stránky alebo tlačidlo Obnoviť diagnostiku.
+- Najnovších 250 udalostí s vyhľadávaním a filtrom chýb/upozornení. Sieť, deklarované možnosti dekodérov, úložisko a logy načíta otvorenie stránky alebo tlačidlo Obnoviť diagnostiku; automaticky sa obnovuje iba malý panel aktuálneho prehrávača.
 
 Čistenie odstraňuje iba súbory `media/import-*.part`. Pri aktívnom uploade vráti `409 upload_busy`, bez čakania na koniec veľkého súboru a bez mazania. Rovnaké čistenie prebehne mimo hlavného vlákna po štarte aplikácie a pred ďalším importom. Publikované médiá, účty, QEX a konfigurácia zostávajú nedotknuté. Po chybe mazania odpoveď obsahuje počet neodstránených súborov.
 
@@ -61,7 +62,8 @@ Export obsahuje rovnaké údaje, sieť, dekodéry, stav úložiska a štruktúro
 | Metóda | Cesta za `/api/v1/maintenance/` | Význam |
 | --- | --- | --- |
 | GET | `diagnostics` | Stav zariadenia |
-| GET | `diagnostics/details` | Sieť, deklarované dekodéry a úložisko; iba čítanie |
+| GET | `diagnostics/details` | Sieť, deklarované dekodéry vrátane limitu inštancií, úložisko a pole `playback`; iba čítanie |
+| GET | `diagnostics/playback` | Posledná vzorka prehrávača: dekodéry, snímky, stav, zaseknutia a obnova; iba Admin |
 | GET | `diagnostics/logs` | Najnovších 250 udalostí, najnovšie prvé; `total` a `limit` |
 | GET | `diagnostics/export` | Stav, podrobná diagnostika a všetky zachované rotované logy |
 | POST | `storage/cleanup` | Vyčistí iba nedokončené uploady; `removedFiles`, `freedBytes`, `failedFiles`; `409 upload_busy` pri aktívnom nahrávaní |

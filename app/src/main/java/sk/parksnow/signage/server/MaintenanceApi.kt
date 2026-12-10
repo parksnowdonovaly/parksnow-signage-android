@@ -30,6 +30,7 @@ internal class MaintenanceApi(private val context: Context, private val invalida
         return try {
             when (request.uri.substringAfter("/maintenance/")) {
                 "diagnostics" -> json(Status.OK, Diagnostics(context).snapshot())
+                "diagnostics/playback" -> json(Status.OK, sk.parksnow.signage.maintenance.PlaybackHealth.snapshot())
                 "diagnostics/details" -> json(Status.OK, sk.parksnow.signage.maintenance.DeviceHealth(context).snapshot())
                 "diagnostics/logs" -> {
                     val all = sk.parksnow.signage.maintenance.AppLog.entries()
@@ -111,7 +112,7 @@ internal class MaintenanceApi(private val context: Context, private val invalida
         }
     companion object {
         private val routes = mapOf("diagnostics" to Method.GET, "diagnostics/export" to Method.GET,
-            "diagnostics/details" to Method.GET, "diagnostics/logs" to Method.GET, "storage/cleanup" to Method.POST,
+            "diagnostics/playback" to Method.GET, "diagnostics/details" to Method.GET, "diagnostics/logs" to Method.GET, "storage/cleanup" to Method.POST,
             "backup" to Method.POST, "restore" to Method.POST, "backup/status" to Method.GET,
             "updates" to Method.GET, "updates/config" to Method.PUT, "updates/check" to Method.POST,
             "updates/download" to Method.POST, "updates/install" to Method.POST)

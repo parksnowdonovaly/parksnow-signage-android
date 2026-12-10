@@ -475,7 +475,7 @@ body.signed-out { color-scheme:dark; color:#edf7ff; background:#081d2b; }
 @media(max-width:550px) { .add-content-dialog > header,.add-content-body,.add-content-dialog > footer { padding:16px; } .add-content-tabs { gap:0; } .add-content-tabs button { padding:12px; font-size:1rem; } .add-file-drop { padding:32px 12px; } }
 
 .device-diagnostics .metrics { margin:0; }
-.device-diagnostics dd { font-size:1rem; }
+.device-diagnostics dd { font-size:1rem; overflow-wrap:anywhere; min-width:0; }
 .decoder-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:16px; }
 .decoder-card { border:1px solid var(--line); border-radius:8px; padding:16px; min-width:0; }
 .decoder-card h3 { margin:0 0 8px; }

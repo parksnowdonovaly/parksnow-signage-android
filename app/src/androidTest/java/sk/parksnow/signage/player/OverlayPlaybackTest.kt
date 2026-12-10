@@ -107,7 +107,7 @@ class OverlayPlaybackTest {
             fun underlay() = shell("logcat -d --pid=$pid -s ParkSnowUnderlay:I '*:S'")
             waitFor { underlay().contains("resumed=true playing=true") }
             assertEquals(200, request("/start", "POST").first)
-            assertTrue(request().second.getBoolean("windowAttached"))
+            waitFor { request().second.getBoolean("windowAttached") }
             assertTrue(request().second.isNull("timeLimitSeconds"))
             val seen = java.util.Collections.synchronizedList(mutableListOf<String>())
             val repeats = AtomicInteger()
@@ -170,6 +170,21 @@ class OverlayPlaybackTest {
             context.startForegroundService(Intent(context, LocalServerService::class.java).putExtra(LocalServerService.EXTRA_PORT, 8099))
             waitFor { LocalServerService.state.value is LocalServerState.Running }
             assertFalse(request().second.getBoolean("active"))
+            // A stalled overlay must reveal the underlying app, not hold a frozen ad indefinitely.
+            assertEquals(200, request("/start", "POST").first)
+            waitFor {
+                var videoPlaying = false
+                instrumentation.runOnMainSync {
+                    val player = root().findViewById<PlayerView>(R.id.offline_player).player
+                    videoPlaying = player?.isPlaying == true && player.currentMediaItem?.mediaId == order[0]
+                    if (videoPlaying) player!!.stop()
+                }
+                videoPlaying
+            }
+            waitFor(38000) { !request().second.getBoolean("active") }
+            assertEquals("playback_error", request().second.getString("result"))
+            assertEquals(1, sk.parksnow.signage.maintenance.PlaybackHealth.snapshot().getInt("stalls"))
+            assertTrue(underlay().lineSequence().last { it.contains("resumed=") }.contains("resumed=true playing=true"))
             // Opening our own UI is a second, local escape route.
             assertEquals(200, request("/start", "POST").first)
             shell("am start -W -n ${context.packageName}/sk.parksnow.signage.MainActivity --ez sk.parksnow.signage.extra.SHOW_SETTINGS true")

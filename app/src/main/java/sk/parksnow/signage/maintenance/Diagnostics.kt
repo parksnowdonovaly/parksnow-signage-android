@@ -88,6 +88,7 @@ internal class Diagnostics(private val context: Context) {
             .put("currentMediaId", PlaybackTelemetry.mediaId ?: JSONObject.NULL)
             .put("lastPlaybackError", PlaybackTelemetry.lastError ?: JSONObject.NULL)
             .put("qexVisibility", "unknown")
+            .put("playbackHealth", PlaybackHealth.snapshot())
         if (includeLogs) data.put("events", AppLog.entries()).put("health", DeviceHealth(context).snapshot())
         return data
     }

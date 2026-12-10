@@ -15,6 +15,7 @@ import sk.parksnow.signage.media.LocalMediaStore
 internal class DeviceHealth(private val context: Context) {
     fun snapshot() = JSONObject().put("network", network()).put("decoders", decoders())
         .put("storage", LocalMediaStore(context).storageStatus())
+        .put("playback", PlaybackHealth.snapshot())
         .put("generatedAt", System.currentTimeMillis())
 
     private fun network(): JSONObject = try {
@@ -51,7 +52,9 @@ internal class DeviceHealth(private val context: Context) {
                     val row = JSONObject().put("name", info.name).put("mime", mime)
                         .put("hardwareAccelerated", if (Build.VERSION.SDK_INT >= 29) info.isHardwareAccelerated else JSONObject.NULL)
                     try {
-                        val video = info.getCapabilitiesForType(mime).videoCapabilities
+                        val capabilities = info.getCapabilitiesForType(mime)
+                        row.put("maxSupportedInstances", capabilities.maxSupportedInstances)
+                        val video = capabilities.videoCapabilities
                         row.put("fullHd60", video?.areSizeAndRateSupported(1920, 1080, 60.0) ?: false)
                             .put("uhd30", video?.areSizeAndRateSupported(3840, 2160, 30.0) ?: false)
                             .put("uhd60", video?.areSizeAndRateSupported(3840, 2160, 60.0) ?: false)

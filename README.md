@@ -26,7 +26,7 @@ Debug APK sa vytvorí v `app/build/outputs/apk/debug/app-debug.apk`. Minimálne 
 7. **Philips SICP** — čítanie stavu a jednorazový návrat na existujúci Custom. [Ovládanie obrazovky a skúšky](docs/philips-sicp.md)
 8. **Striedanie** — nastavenie podielu, cyklu a týždenného okna s výpočtom plánovaných slotov; vykonávanie blokované do overenia oboch smerov a zisťovania skutočného stavu. [Nastavenia](docs/device-and-playback.md)
 9. **Aktualizácie** — GitHub Releases Stable/Beta, overenie integrity a podpisu APK, konfigurácia zdroja a systémové potvrdenie. [Aktualizácie a obnova](docs/maintenance.md)
-10. **Diagnostika** — stav pamäte, úložiska a prehrávača, export a rotácia logov. [Diagnostika](docs/maintenance.md). Dlhodobá skúška na Philipse ešte zostáva.
+10. **Diagnostika** — stav pamäte, úložiska a prehrávača, export a rotácia logov; [živé meranie dekodérov/snímok a obnova zaseknutého videa](docs/playback-health.md). [Diagnostika](docs/maintenance.md). Dlhodobá skúška na Philipse ešte zostáva.
 
 Architektúra počíta s oddelením Android prehrávača, úložiska a plánovania od HTTP adaptéra a webového rozhrania. Ovládanie obrazovky a aktualizácie majú samostatné adaptéry. V prvej etape je ovládanie popredia izolované v debug source sete. Lokálnu službu a rozhranie HTTP obsahuje balík `server`. Prehrávanie a lokálny import sú oddelené v balíkoch `player` a `media`. Webová administrácia je zabalená v `app/src/main/assets/admin`. Konfigurácia sa ukladá lokálne cez AtomicFile a SharedPreferences. Obnova používa transakčný žurnál; zariadenie nepotrebuje databázový server. [Stav pôvodného zadania](docs/feature-status.md).
 
