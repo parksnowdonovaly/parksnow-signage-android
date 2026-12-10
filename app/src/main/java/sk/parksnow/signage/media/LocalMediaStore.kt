@@ -25,6 +25,7 @@ internal data class LocalMedia(val file: File, val mimeType: String) {
 }
 
 internal class LocalMediaStore(context: Context) {
+    val previews = MediaPreviews(context)
     private val directory = File(context.noBackupFilesDir, "media")
     private val appContext = context.applicationContext
     private val resolver = context.contentResolver

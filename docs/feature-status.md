@@ -1,4 +1,4 @@
-# Stav pôvodného zadania – 9. december 2026
+# Stav pôvodného zadania – 10. december 2026
 
 | Oblasť | Implementované v APK | Čo sa ešte musí overiť alebo dokončiť |
 | --- | --- | --- |
@@ -59,3 +59,11 @@ Stav viditeľnosti Android aktivity nie je dôkazom fyzicky zobrazeného zdroja 
 - Overená bola skutočná obnova zastaveného dekodéra bez novej Activity, pauza dlhšia než prah a odstránenie zaseknutého prekrytia pri pokračujúcej spodnej testovacej aplikácii.
 - Chrome nad HTTPS serverom emulátora overil rastúce počítadlá, SK/EN, šírku 390 px, ukončenie obnovovania po odchode z diagnostiky a absenciu externých zdrojov/JS chýb.
 - Výkon Philipsu ani správanie Artemisu sa týmito testami nepotvrdzuje.
+
+## Úspornejšie náhľady médií – 10. december 2026
+
+- Náhľady majú súkromnú atomickú cache do 16 MiB/256 záznamov, kontrolný súčet a obnovu poškodených/prerušených dát. Rešpektujú rezervu úložiska; pri jej nedostatku sa výsledok neukladá.
+- Naraz sa vytvára jeden náhľad; opakovaný náhľad z cache nevyžaduje ďalší video dekodér. Autentifikácia zostáva povinná aj pri cache hit.
+- Prešlo päť nových instrumentačných testov: skutočné video a obrázok, opätovné použitie po vytvorení novej inštancie, poškodenie/zmena zdroja, oba limity a rezerva, súbežné požiadavky, API autorizácia a odstránenie média aj cache.
+- Debug/release zostavenie a lint prešli. Chrome overil tri načítania náhľadu cez HTTPS pri pokračujúcom vykresľovaní videa, bez zisteného zaseknutia alebo JS chyby.
+- Finálne APK bolo aktualizované v hlavnom balíku emulátora; kontrolný súčet zodpovedá buildu. Médiá, účty a nastavenia zostali zachované; prvotné nastavenie sa znova nevyžaduje.

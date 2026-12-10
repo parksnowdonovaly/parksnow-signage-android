@@ -1,16 +1,11 @@
 package sk.parksnow.signage.server
 
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.media.MediaMetadataRetriever
-import android.os.Build
 import android.util.Log
 import fi.iki.elonen.NanoHTTPD
 import fi.iki.elonen.NanoHTTPD.IHTTPSession
 import fi.iki.elonen.NanoHTTPD.Method
 import fi.iki.elonen.NanoHTTPD.Response
 import fi.iki.elonen.NanoHTTPD.Response.Status
-import java.io.ByteArrayOutputStream
 import java.io.EOFException
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -34,7 +29,6 @@ import sk.parksnow.signage.media.MediaCapacityException
 
 internal class ContentApi(private val repository: ContentRepository, private val storage: LocalMediaStore) {
     private val uploadSlots = Semaphore(1)
-    private val previewSlots = Semaphore(2)
 
     fun serve(request: IHTTPSession, role: Role): Response? = try {
         when (request.uri) {
@@ -54,6 +48,8 @@ internal class ContentApi(private val repository: ContentRepository, private val
         }
     } catch (error: RequestError) {
         problem(error.status, error.code)
+    } catch (_: sk.parksnow.signage.media.PreviewBusy) {
+        problem(Status.TOO_MANY_REQUESTS, "preview_busy")
     } catch (_: MediaCapacityException) {
         problem(Status.PAYLOAD_TOO_LARGE, "storage_limit")
     } catch (_: InvalidMediaException) {
@@ -92,6 +88,7 @@ internal class ContentApi(private val repository: ContentRepository, private val
             Method.PUT -> json(Status.OK, repository.setMedia(id, MediaSettings.read(body(request))))
             Method.DELETE -> {
                 repository.deleteMedia(id)
+                storage.previews.invalidate(id)
                 json(Status.OK, JSONObject().put("deleted", true))
             }
             else -> methods("PUT, DELETE")
@@ -161,66 +158,17 @@ internal class ContentApi(private val repository: ContentRepository, private val
     }
 
     private fun preview(entry: LocalMedia): Response {
-        if (!previewSlots.tryAcquire()) return problem(Status.TOO_MANY_REQUESTS, "preview_busy")
-        try {
-            val preview = (if (entry.isImage) imagePreview(entry) else videoPreview(entry))
-                ?: return problem(Status.NOT_FOUND, "preview_unavailable")
-            val bitmap = preview.bitmap
-            val bytes = try {
-                ByteArrayOutputStream().use { output ->
-                    bitmap.compress(Bitmap.CompressFormat.JPEG, 80, output)
-                    output.toByteArray()
-                }
-            } finally {
-                bitmap.recycle()
-            }
-            return NanoHTTPD.newFixedLengthResponse(
-                Status.OK, "image/jpeg", bytes.inputStream(), bytes.size.toLong(),
-            ).apply {
-                closeConnection(true)
-                addHeader("Cache-Control", "no-store")
-                addHeader("X-Content-Type-Options", "nosniff")
-                preview.width?.let { addHeader("X-Media-Width", it) }
-                preview.height?.let { addHeader("X-Media-Height", it) }
-                preview.duration?.let { addHeader("X-Media-Duration-Ms", it) }
-            }
-        } finally {
-            previewSlots.release()
-        }
-    }
-
-    private data class Preview(val bitmap: Bitmap, val width: String?, val height: String?, val duration: String? = null)
-
-    private fun imagePreview(entry: LocalMedia): Preview? {
-        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(entry.file.path, options)
-        val width = options.outWidth
-        val height = options.outHeight
-        options.inJustDecodeBounds = false
-        options.inSampleSize = 1
-        while (maxOf(options.outWidth, options.outHeight) / options.inSampleSize > 640) {
-            options.inSampleSize *= 2
-        }
-        return BitmapFactory.decodeFile(entry.file.path, options)?.let { Preview(it, "$width", "$height") }
-    }
-
-    private fun videoPreview(entry: LocalMedia): Preview? {
-        if (Build.VERSION.SDK_INT < 27) return null
-        val retriever = MediaMetadataRetriever()
-        return try {
-            retriever.setDataSource(entry.file.path)
-            retriever.getScaledFrameAtTime(-1, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 480, 270)?.let {
-                Preview(
-                    it,
-                    retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH),
-                    retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT),
-                    retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION),
-                )
-            }
-        } catch (_: RuntimeException) {
-            null
-        } finally {
-            retriever.release()
+        val preview = storage.previews.get(entry) ?: return problem(Status.NOT_FOUND, "preview_unavailable")
+        return NanoHTTPD.newFixedLengthResponse(
+            Status.OK, "image/jpeg", preview.jpeg.inputStream(), preview.jpeg.size.toLong(),
+        ).apply {
+            closeConnection(true)
+            // Only the private device cache is reused. HTTP authentication remains mandatory.
+            addHeader("Cache-Control", "no-store")
+            addHeader("X-Content-Type-Options", "nosniff")
+            addHeader("X-Media-Width", preview.width.toString())
+            addHeader("X-Media-Height", preview.height.toString())
+            if (preview.durationMs > 0) addHeader("X-Media-Duration-Ms", preview.durationMs.toString())
         }
     }
 

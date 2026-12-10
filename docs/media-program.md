@@ -28,3 +28,15 @@ Každá trasa vyžaduje HTTPS a reláciu Admin alebo Editor. Zmena starších gl
 Dni sú pondelok 1 až nedeľa 7. Dátumy `YYYY-MM-DD` alebo prázdny reťazec. `seconds:null` znamená predvolenú dĺžku z nastavení. `409 program_changed` vyžaduje opätovné načítanie, `409 media_in_use` odobratie referencie pred zmazaním. Limity a rezervu úložiska nastaví Admin v [nastaveniach zariadenia](device-and-playback.md). Neúplný upload sa nezverejní a `.part` súbor sa odstráni.
 
 Hodiny nemajú mediálny súbor: `/preview` a `/file` vracajú 404; živý náhľad používa zabalenú stránku `/clock/index.html`. API metadata sú chránené reláciou aj pre hodiny. Záloha konfigurácie obsahuje ich poradie, trvanie a časové pravidlá. Najviac 100 položiek hodín na zariadenie.
+
+## Náhľady a záťaž zariadenia
+
+Náhľady sa vytvárajú až na požiadanie. Obrázok sa dekóduje so zmenšením do rozmeru najviac 640 px na dlhšej strane; video používa `getScaledFrameAtTime` s hranicou 480 × 270. Naraz môže v celom procese vzniknúť jeden nový náhľad; ďalšia súbežná požiadavka dostane existujúcu chybu `429 preview_busy`.
+
+Výsledný JPEG spolu s rozmermi a dĺžkou sa ukladá do súkromnej cache Androidu. Má limit 16 MiB a 256 záznamov, odstraňuje najstaršie použité záznamy a rešpektuje nastavenú rezervu úložiska. Prístup aktualizuje čas cache najviac raz za minútu. Pri nedostatku miesta sa náhľad odošle bez uloženia. Opakované načítanie uloženého náhľadu nespúšťa video dekodér.
+
+Zápis je atomický, záznam obsahuje kontrolný súčet JPEG a pri čítaní má obmedzenú veľkosť. Poškodené a nedokončené záznamy sa regenerujú. Identita zahŕňa ID, veľkosť, dátum úpravy a MIME média; zmena súboru vynúti nový náhľad. Vymazanie média cez API vymaže aj jeho cache. Android ju môže bezpečne odstrániť; nie je súčasťou zálohy konfigurácie.
+
+Cache nemení prístupové pravidlá: každý HTTP náhľad vyžaduje prihlásenie a zostáva `Cache-Control: no-store`. Originály ani prehrávacie poradie sa nemenia. Zníženie práce pri opakovaných náhľadoch nie je potvrdením výkonu súbežných 4K videí na Philipse.
+
+Referencie: [zmenšená snímka videa](https://developer.android.com/reference/android/media/MediaMetadataRetriever#getScaledFrameAtTime(long,%20int,%20int,%20int)), [AtomicFile](https://developer.android.com/reference/android/util/AtomicFile).
