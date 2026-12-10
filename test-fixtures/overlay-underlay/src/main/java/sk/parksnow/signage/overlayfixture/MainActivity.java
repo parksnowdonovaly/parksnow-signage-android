@@ -6,6 +6,7 @@ import android.os.Handler;
 import android.net.Uri;
 import android.util.Log;
 import android.view.WindowManager;
+import android.view.MotionEvent;
 import android.widget.VideoView;
 
 /** Deliberately pauses video when covered by a normal Activity, like the reported QEX behavior. */
@@ -31,6 +32,10 @@ public class MainActivity extends Activity {
         video.setOnPreparedListener(mp -> { mp.setVolume(0, 0); if (resumed) video.start(); });
         video.setOnCompletionListener(mp -> { loops++; if (resumed) video.start(); });
         timer.post(tick);
+    }
+    @Override public boolean dispatchTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) Log.i("ParkSnowUnderlay", "TOUCH_DOWN");
+        return super.dispatchTouchEvent(event);
     }
     @Override public void onResume() { super.onResume(); resumed = true; video.start(); Log.i("ParkSnowUnderlay", "RESUMED"); }
     @Override public void onPause() { resumed = false; video.pause(); Log.i("ParkSnowUnderlay", "PAUSED"); super.onPause(); }

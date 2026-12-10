@@ -91,7 +91,7 @@ class OverlayPlaybackTest {
             val video = store.import(Uri.fromFile(source)).also { files.add(it.file) }
             val image = File(context.cacheDir, "overlay-test.png").also(files::add)
             Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply {
-                eraseColor(android.graphics.Color.BLUE)
+                eraseColor(android.graphics.Color.WHITE)
                 image.outputStream().use { compress(Bitmap.CompressFormat.PNG, 100, it) }
                 recycle()
             }
@@ -106,6 +106,9 @@ class OverlayPlaybackTest {
             val pid = shell("pidof sk.parksnow.signage.overlayfixture").trim()
             fun underlay() = shell("logcat -d --pid=$pid -s ParkSnowUnderlay:I '*:S'")
             waitFor { underlay().contains("resumed=true playing=true") }
+            shell("input tap 960 540")
+            waitFor { underlay().contains("TOUCH_DOWN") }
+            val touchesBeforeOverlay = underlay().lineSequence().count { it.contains("TOUCH_DOWN") }
             assertEquals(200, request("/start", "POST").first)
             waitFor { request().second.getBoolean("windowAttached") }
             assertTrue(request().second.isNull("timeLimitSeconds"))
@@ -142,6 +145,28 @@ class OverlayPlaybackTest {
             assertTrue("Videos must render, not merely advance the timeline", frames.get() >= 3)
             assertTrue(seen.containsAll(order))
             seen.toList().zipWithNext().forEach { (a, b) -> assertEquals(order[(order.indexOf(a) + 1) % order.size], b) }
+            // Verify composed screen pixels, not only the requested window alpha: Android may clamp it.
+            waitFor {
+                var stillPlaying = false
+                instrumentation.runOnMainSync {
+                    val player = root().findViewById<PlayerView>(R.id.offline_player).player
+                    stillPlaying = player?.isPlaying == true && player.currentMediaItem?.mediaId == order[2]
+                }
+                stillPlaying && PlaybackControl.execute("pause")
+            }
+            waitFor {
+                val screenshot = instrumentation.uiAutomation.takeScreenshot()
+                try {
+                    listOf(.4 to .4, .6 to .4, .5 to .5, .4 to .6, .6 to .6).all { (x, y) ->
+                        val color = screenshot.getPixel((screenshot.width * x).toInt(), (screenshot.height * y).toInt())
+                        android.graphics.Color.red(color) >= 250 && android.graphics.Color.green(color) >= 250 &&
+                            android.graphics.Color.blue(color) >= 250
+                    }
+                } finally { screenshot.recycle() }
+            }
+            shell("input tap 960 540")
+            assertEquals("Touches must not reach the hidden application", touchesBeforeOverlay,
+                underlay().lineSequence().count { it.contains("TOUCH_DOWN") })
             assertTrue(PlaybackControl.execute("pause"))
             instrumentation.runOnMainSync { assertFalse(root().findViewById<PlayerView>(R.id.offline_player).player!!.isPlaying) }
             assertTrue(PlaybackControl.execute("resume"))

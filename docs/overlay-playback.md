@@ -13,7 +13,7 @@ Používateľ musí mať rolu Admin. Editor nemôže prekrytie spustiť ani vypn
 
 ## Správanie a hranice
 
-- `TYPE_APPLICATION_OVERLAY`, `FLAG_NOT_FOCUSABLE`, `FLAG_NOT_TOUCHABLE`, hardvérovo akcelerované okno a TextureView; nezakladá novú Activity a nepreberá zameranie. Diaľkové ovládanie smeruje aplikácii pod oknom. Android môže dotyk cez nepriehľadné okno blokovať; nepokúšame sa toto obmedzenie obísť.
+- `TYPE_APPLICATION_OVERLAY`, `FLAG_NOT_FOCUSABLE`, plné krytie (`alpha = 1`), hardvérovo akcelerované okno a TextureView; nezakladá novú Activity a nepreberá zameranie. Diaľkové ovládanie smeruje aplikácii pod oknom. Kliknutia/dotyky prijíma prekrytie, neprechádzajú do skrytej aplikácie. `FLAG_NOT_TOUCHABLE` sa nepoužíva: Android v emulátore pri tomto príznaku automaticky znižoval krytie na 80 %.
 - Naše prehrávanie v prekrytí je **bez zvuku**, bez žiadosti o audio focus. Zvuk spodnej aplikácie môže zostať počuteľný. Nenastavujeme globálnu hlasitosť ani QEX.
 - Vlastníkom okna je už bežiaca foreground služba administrácie. Na API 30+ má vlastný window context; podporovaný fallback na API 26–29.
 - Uspatie/uzamknutie dočasne skryje okno a pozastaví prehrávanie; po prebudení/odomknutí pokračuje. Reštart služby, procesu či zariadenia prekrytie automaticky neobnovuje. Existujúce nastavenie bežného automatického štartu sa nemení.
@@ -49,3 +49,9 @@ Test prekračuje 30 s (42 s meranej slučky), overuje skutočné video frames, p
 Až na záver: potvrdiť prekrytie nad reálnym Artemisom, pokračovanie jeho obrazu po odstránení bez 30 s odpočtu, chovanie zvuku, dekódovanie oboch videí (osobitne 4K), pamäť/teplotu, uspatie, lokálne vypnutie a význam výkazov na strane QEX. Emulátor nepotvrdzuje správanie Artemisu, firmvéru ani fyzického zdroja.
 
 Referencie Android: [overlay window](https://developer.android.com/reference/android/view/WindowManager.LayoutParams#TYPE_APPLICATION_OVERLAY), [non-focusable flag](https://developer.android.com/reference/android/view/WindowManager.LayoutParams#FLAG_NOT_FOCUSABLE), [overlay permission](https://developer.android.com/reference/android/Manifest.permission#SYSTEM_ALERT_WINDOW).
+
+## Oprava priehľadnosti – 10. december 2026
+
+Systémový log emulátora potvrdil automatické zníženie alpha z 1,00 na 0,80 pri `FLAG_NOT_TOUCHABLE`. Odstránenie tohto príznaku ponecháva okno bez zamerania, ale plne nepriehľadné; dotyky/kliknutia neprenáša skrytej aplikácii. Vypnutie je dostupné cez web alebo lokálne nastavenia ako predtým.
+
+Rozšírený dvojaplikačný test overil výsledné pixely kompozície na bielom obrázku, blokovanie dotykov (kontrolný dotyk pred prekrytím spodná aplikácia prijala), pokračovanie spodného videa, zmiešanú slučku, stop, spánok/prebudenie a odstránenie zaseknutého prekrytia. Test prešiel bez preskočenia na Android TV API 36. Debug/release build a lint prešli. Fyzický Philips ani Artemis neboli testované.

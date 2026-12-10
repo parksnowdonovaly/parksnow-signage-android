@@ -63,15 +63,18 @@ internal object OverlayPlayback {
             val themed = ContextThemeWrapper(windowContext, R.style.Theme_ParkSnowSignage)
             val wm = themed.getSystemService(WindowManager::class.java)
             val root = LayoutInflater.from(themed).inflate(R.layout.overlay_player, null) as FrameLayout
+            // Own pointer events while covering the other app, but keep its keyboard focus.
+            // Android can clamp NOT_TOUCHABLE application overlays to alpha 0.8.
+            root.isClickable = true
             val params = WindowManager.LayoutParams(
                 -1, -1, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                     WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
                     WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
                 PixelFormat.OPAQUE,
             ).apply {
+                alpha = 1f
                 title = "ParkSnow playback overlay"
                 if (Build.VERSION.SDK_INT >= 30) setFitInsetsTypes(0)
                 if (Build.VERSION.SDK_INT >= 28) layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
