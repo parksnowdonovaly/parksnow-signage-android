@@ -30,3 +30,7 @@ keystore.properties
 /release-artifacts/
 
 /test-fixtures/overlay-underlay/build/
+
+*.p12
+*.pfx
+signing.json

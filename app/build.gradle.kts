@@ -13,8 +13,8 @@ android {
         applicationId = "sk.parksnow.signage"
         minSdk = 26
         targetSdk = 37
-        versionCode = providers.gradleProperty("parksnowVersionCode").orElse("1").get().toInt()
-        versionName = providers.gradleProperty("parksnowVersionName").orElse("1.0").get()
+        versionCode = providers.gradleProperty("parksnowVersionCode").orElse("2").get().toInt()
+        versionName = providers.gradleProperty("parksnowVersionName").orElse("1.0.0").get()
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -42,8 +42,10 @@ android {
         release {
             if (providers.environmentVariable("PARKSNOW_KEYSTORE").isPresent) signingConfig = signingConfigs.getByName("distribution")
             optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                // Scoped R8 output failed at startup with IllegalAccessError in Kotlin
+                // collections on the release TV smoke test. Keep this release unshrunk
+                // until optimized output passes the same clean-device test.
+                enable = false
             }
         }
     }

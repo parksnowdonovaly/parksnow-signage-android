@@ -33,3 +33,7 @@ Architektúra počíta s oddelením Android prehrávača, úložiska a plánovan
 [Nastavenia zariadenia, ovládanie a hodiny](docs/device-and-playback.md)
 
 [MIT licencia](LICENSE)
+
+## Distribučné APK
+
+[Trvalý podpis, zostavenie vydania a prvá inštalácia na Philips](docs/release.md).

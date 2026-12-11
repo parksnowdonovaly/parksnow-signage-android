@@ -31,7 +31,7 @@ APK aktualizácia nenahrádza súbory v súkromných dátach aplikácie. Súčas
 
 ### Príprava vydania
 
-Použite trvalý distribučný podpisový kľúč mimo repozitára. Nastavte premenné `PARKSNOW_KEYSTORE`, `PARKSNOW_STORE_PASSWORD`, `PARKSNOW_KEY_ALIAS`, `PARKSNOW_KEY_PASSWORD` a spustite `sh scripts/prepare-release.sh 2 1.1.0`. Skript vytvorí APK a kontrolný súčet v ignorovanom `release-artifacts/`. Publikovanie nie je automatické. Súčasný debug build možno aktualizovať iba rovnakým debug podpisom; distribučné vydania musia od prvej inštalácie používať jeden trvalý kľúč. Žiadny distribučný kľúč sa týmto vývojom nevytvoril ani nepublikoval.
+Trvalý distribučný kľúč bol vytvorený 11. decembra 2026 mimo repozitára. Prvé podpísané vydanie je 1.0.0 (versionCode 2). Postup zostavenia, zálohovania kľúča a inštalácie je v [dokumentácii vydania](release.md).
 
 [GitHub Releases API](https://docs.github.com/en/rest/releases/releases), [digest a stiahnutie assetu](https://docs.github.com/en/rest/releases/assets), [PackageInstaller](https://developer.android.com/reference/android/content/pm/PackageInstaller.Session), [apksig](https://android.googlesource.com/platform/tools/apksig/).
 
@@ -83,6 +83,6 @@ Export obsahuje rovnaké údaje, sieť, dekodéry, stav úložiska a štruktúro
 - Ďalšie dva instrumentačné testy overili všetky prístupové hranice údržby a skutočné APK s platným podpisom, iným podpisom, iným package name, nesprávnou verziou, zmeneným obsahom a nesprávnym digestom. `ApkValidationTest` vyžaduje fixtures; bez nich sa explicitne preskočí. Opakovanie pripraví `sh scripts/test-apk-validation.sh emulator-5554` s JAVA_HOME a ANDROID_SDK_ROOT. Skript obnovuje len testovací balík `.verification`.
 - Chrome s HTTPS serverom emulátora overil desktop/mobile, SK/EN, nastavenie aktualizácií, šifrovaný export, potvrdenú obnovu, opätovné prihlásenie a diagnostický export. Neboli potrebné externé webové zdroje.
 - PackageInstaller zobrazil systémové potvrdenie. Play Protect následne odmietol testovaciu APK ako neznámeho vývojára. Ochrana nebola vypnutá ani obídená. Odmietnutie bolo zaznamenané ako installer_status_3 a kontrolné súčty účtov, programu a videa zostali rovnaké. Automatická záloha pred inštaláciou vznikla.
-- Úspešná samoaktualizácia vrátane MY_PACKAGE_REPLACED, živé vydanie v GitHub Releases a fyzický Philips zostávajú na záverečné overenie. Zatiaľ neexistuje GitHub repozitár ani distribučný podpisový kľúč.
+- Úspešná samoaktualizácia vrátane MY_PACKAGE_REPLACED, živé vydanie v GitHub Releases a fyzický Philips zostávajú na záverečné overenie. V čase tohto testu ešte neexistoval distribučný kľúč; bol vytvorený 11. decembra 2026. GitHub repozitár zostáva nevytvorený.
 
 Systémové zálohovanie Androidu zostáva zapnuté podľa voľby používateľa. Šifrovaný export ParkSnow je naďalej samostatnou možnosťou zálohy konfigurácie.

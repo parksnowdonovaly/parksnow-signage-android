@@ -8,7 +8,10 @@ signer="$ANDROID_SDK_ROOT/build-tools/36.0.0/apksigner"
 serial=${1:-emulator-5554}
 fixture_dir=$(mktemp -d "${TMPDIR:-/tmp}/parksnow-apk-test.XXXXXX")
 trap 'rm -rf "$fixture_dir"' EXIT
-./gradlew :app:assembleVerification -PparksnowVersionCode=2 -PparksnowVersionName=1.1-test
+./gradlew :app:assembleVerification
+base_code=$(python3 -c 'import json; print(json.load(open("app/build/outputs/apk/verification/output-metadata.json"))["elements"][0]["versionCode"])')
+candidate_code=$((base_code + 1))
+./gradlew :app:assembleVerification "-PparksnowVersionCode=$candidate_code" -PparksnowVersionName=1.1-test
 cp app/build/outputs/apk/verification/app-verification.apk "$fixture_dir/candidate.apk"
 ./gradlew :app:assembleDebug :app:assembleVerification :app:assembleVerificationAndroidTest
 cp app/build/outputs/apk/debug/app-debug.apk "$fixture_dir/wrong-package.apk"
