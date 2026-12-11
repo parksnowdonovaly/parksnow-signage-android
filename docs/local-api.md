@@ -8,7 +8,7 @@ Na Androide 17 povoľte prístup k lokálnej sieti. Ak povolíte notifikácie, n
 
 1. V ParkSnow zvoľte **Odtlačok certifikátu TLS (SHA-256)**. Na každom zariadení vzniká samostatný certifikát podpísaný zariadením a súkromný kľúč sa uloží do Android Keystore.
 2. Pri prvom otvorení HTTPS adresy môže prehliadač zobraziť upozornenie pre nedôveryhodný certifikát alebo lokálnu IP adresu. V podrobnostiach certifikátu porovnajte SHA‑256 s hodnotou z obrazovky. Pokračujte iba vtedy, ak sa zhoduje a prehliadač umožňuje dôverovať tomuto spojeniu. Pri zmene odtlačku overenie zopakujte.
-3. Na zariadení vyberte **Zobraziť kód nastavenia**. Na overenej HTTPS stránke zadajte kód, vlastné používateľské meno a heslo s aspoň 12 znakmi. Kód platí 15 minút od spustenia servera, po použití zmizne a už sa nedá použiť.
+3. Na zariadení vyberte **Zobraziť kód nastavenia**. Na overenej HTTPS stránke zadajte šesťmiestny číselný kód (napríklad `123 456`; medzera je voliteľná), vlastné používateľské meno a heslo s aspoň 12 znakmi. Kód platí 15 minút od spustenia servera, po použití zmizne a už sa nedá použiť.
 4. Pri ďalšom prístupe použite svoj účet. V časti **Účty** môže Admin vytvárať a odstraňovať ďalšie účty. Admin nemôže odstrániť účet, ktorým je práve prihlásený.
 
 Heslá sú uložené v súkromnom úložisku mimo automatických záloh ako PBKDF2-HMAC-SHA256 hashe so samostatnou náhodnou soľou a 600 000 iteráciami. Aplikácia obmedzuje prihlasovacie a nastavovacie pokusy na osem za päť minút z jednej adresy aj celkovým limitom. Administrácia je určená pre dôveryhodnú LAN alebo existujúcu VPN.

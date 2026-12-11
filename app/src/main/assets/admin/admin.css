@@ -491,3 +491,5 @@ body.signed-out { color-scheme:dark; color:#edf7ff; background:#081d2b; }
 @media(max-width:600px) { .diagnostic-filters,.diagnostic-event { grid-template-columns:1fr; } .diagnostic-event { gap:4px; } }
 
 #maintenance-view > .panel > .metrics dd { font-size:clamp(1rem,2vw,1.3rem); }
+
+.setup-code-input { font-variant-numeric: tabular-nums; letter-spacing: .15em; }

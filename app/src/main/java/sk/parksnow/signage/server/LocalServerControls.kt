@@ -12,6 +12,8 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import sk.parksnow.signage.ui.TvButton as Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -71,7 +73,12 @@ internal fun LocalServerControls() {
                     Text(stringResource(if (showSetupCode) R.string.server_hide_token else R.string.server_show_token))
                 }
                 if (showSetupCode) {
-                    SelectionContainer { Text(current.setupCode) }
+                    SelectionContainer {
+                        Text(current.setupCode.chunked(3).joinToString(" "),
+                            style = MaterialTheme.typography.headlineLarge,
+                            fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.primary)
+                    }
+                    Text(stringResource(R.string.server_setup_help))
                 }
             }
             Button(onClick = { context.stopService(Intent(context, LocalServerService::class.java)) }) {

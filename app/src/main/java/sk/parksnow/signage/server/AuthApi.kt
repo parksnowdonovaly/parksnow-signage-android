@@ -22,10 +22,12 @@ import sk.parksnow.signage.auth.AlreadyConfigured
 import sk.parksnow.signage.auth.AttemptLimit
 import sk.parksnow.signage.auth.Role
 import sk.parksnow.signage.auth.Sessions
+import sk.parksnow.signage.auth.SetupCodes
 
 internal class AuthApi(
     private val accounts: Accounts,
     setupCode: String?,
+    private val now: () -> Long = { SystemClock.elapsedRealtime() },
     private val onSetup: () -> Unit,
 ) {
     private val sessions = Sessions()
@@ -33,7 +35,7 @@ internal class AuthApi(
     private val passwordSlots = Semaphore(2)
     private val accountChanges = sk.parksnow.signage.maintenance.ConfigurationLock.monitor
     fun invalidateSessions() { sessions.clear() }
-    private val setupExpires = SystemClock.elapsedRealtime() + TimeUnit.MINUTES.toMillis(15)
+    private val setupExpires = now() + TimeUnit.MINUTES.toMillis(15)
     @Volatile private var code = setupCode
 
     fun authenticate(request: IHTTPSession): Account? = bearer(request)?.let(sessions::find)
@@ -104,10 +106,11 @@ internal class AuthApi(
         synchronized(accountChanges) {
             if (accounts.initialized()) throw AlreadyConfigured()
             val expected = code
-            if (expected == null || SystemClock.elapsedRealtime() >= setupExpires) {
+            if (expected == null || now() >= setupExpires) {
                 return@synchronized problem(Status.FORBIDDEN, "setup_expired")
             }
-            if (!MessageDigest.isEqual(expected.toByteArray(Charsets.UTF_8), input.text("code").toByteArray(Charsets.UTF_8))) {
+            val supplied = SetupCodes.normalize(input.text("code"))
+            if (supplied == null || !MessageDigest.isEqual(expected.toByteArray(Charsets.UTF_8), supplied.toByteArray(Charsets.UTF_8))) {
                 return@synchronized problem(Status.UNAUTHORIZED, "invalid_setup_code")
             }
             val account = accounts.setup(input.text("username"), input.text("password"))

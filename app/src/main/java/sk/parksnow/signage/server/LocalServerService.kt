@@ -30,7 +30,7 @@ import sk.parksnow.signage.MainActivity
 import sk.parksnow.signage.Startup
 import sk.parksnow.signage.R
 import sk.parksnow.signage.auth.Accounts
-import sk.parksnow.signage.auth.randomCredential
+import sk.parksnow.signage.auth.SetupCodes
 import sk.parksnow.signage.content.ContentRepository
 import sk.parksnow.signage.content.Notices
 import sk.parksnow.signage.display.DisplayActions
@@ -106,7 +106,7 @@ class LocalServerService : Service() {
     private suspend fun startServer(port: Int) {
         val accounts = Accounts(this)
         val (tls, setupCode) = withContext(Dispatchers.IO) {
-            DeviceTls.load() to (if (accounts.initialized()) null else randomCredential())
+            DeviceTls.load() to (if (accounts.initialized()) null else SetupCodes.create())
         }
         val appVersion = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
         val startedAt = SystemClock.elapsedRealtime()
@@ -140,7 +140,7 @@ class LocalServerService : Service() {
         }
         adminAssets["/assets/space-grotesk.ttf"]?.let { adminAssets["/admin/space-grotesk.ttf"] = it }
         adminAssets["/assets/Neulis-Bold.woff2"]?.let { adminAssets["/admin/Neulis-Bold.woff2"] = it }
-        val auth = AuthApi(accounts, setupCode, ::clearSetupCode)
+        val auth = AuthApi(accounts, setupCode, onSetup = ::clearSetupCode)
         val content = ContentApi(ContentRepository(this), LocalMediaStore(this))
         val listener = LocalApiServer(port, auth::authenticate, adminAssets, content, auth, DisplayApi(this), NoticeApi(Notices(this)), MaintenanceApi(this, auth::invalidateSessions), DeviceApi(this)) {
             sk.parksnow.signage.maintenance.Diagnostics(this).snapshot()

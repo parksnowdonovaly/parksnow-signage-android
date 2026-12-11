@@ -1,7 +1,7 @@
 const copy = {
   sk: {
     changePassword: 'Zmeniť heslo', currentPassword: 'Súčasné heslo', newPassword: 'Nové heslo', passwordChanged: 'Heslo zmenené. Ostatné relácie boli odhlásené.',
-    users: 'Účty', account: 'Používateľské meno', password: 'Heslo', code: 'Kód z obrazovky ParkSnow',
+    users: 'Účty', account: 'Používateľské meno', password: 'Heslo', code: '6-miestny kód z TV',
     login: 'Prihlásiť sa', setup: 'Vytvoriť prvého administrátora', logout: 'Odhlásiť sa',
     setupHelp: 'Pred zadaním kódu porovnajte odtlačok certifikátu s odtlačkom na obrazovke ParkSnow.',
     ready: 'Prihláste sa a spravujte prehrávanie na obrazovke.', loading: 'Overujem nastavenie účtov…', retry: 'Skúsiť znova',
@@ -21,7 +21,7 @@ const copy = {
   },
   en: {
     changePassword: 'Change password', currentPassword: 'Current password', newPassword: 'New password', passwordChanged: 'Password changed. Other sessions were signed out.',
-    users: 'Accounts', account: 'Username', password: 'Password', code: 'Setup code from the ParkSnow screen',
+    users: 'Accounts', account: 'Username', password: 'Password', code: '6-digit code from the TV',
     login: 'Sign in', setup: 'Create the first administrator', logout: 'Sign out',
     setupHelp: 'Before entering the code, compare the certificate fingerprint with the one on the ParkSnow screen.',
     ready: 'Sign in to manage playback on your display.', loading: 'Checking account setup…', retry: 'Try again',
@@ -59,8 +59,15 @@ function control(text, name, type, autocomplete) {
   input.type = type;
   input.required = true;
   input.autocomplete = autocomplete;
-  input.maxLength = name === 'password' ? 128 : name === 'code' ? 43 : 32;
+  input.maxLength = name === 'password' ? 128 : name === 'code' ? 16 : 32;
   input.spellcheck = false;
+  if (name === 'code') {
+    input.inputMode = 'numeric';
+    input.autocapitalize = 'off';
+    input.pattern = '[0-9\\s]{6,16}';
+    input.placeholder = '123 456';
+    input.classList.add('setup-code-input');
+  }
   label.append(input);
   return label;
 }
@@ -134,7 +141,7 @@ export function mountAccounts(root, panel, { request, publicRequest, language, o
     form.append(username, password);
     if (setup) {
       password.querySelector('input').minLength = 12;
-      form.append(control(t('code'), 'code', 'password', 'off'), element('p', t('rules')));
+      form.append(control(t('code'), 'code', 'text', 'one-time-code'), element('p', t('rules')));
     }
     form.append(submit);
     form.addEventListener('submit', async event => {

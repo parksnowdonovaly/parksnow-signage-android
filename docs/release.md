@@ -45,3 +45,13 @@ APK podpis a HTTPS certifikát webového servera sú rozdielne certifikáty: pod
 - Pôvodný interný optimalizovaný release spadol pri štarte s IllegalAccessError v Kotlin collections. Pre distribúciu je R8 optimalizácia vypnutá; opravený release sa overoval priamo ako release, bez debuggeru. APK má približne 12,6 MB. Optimalizáciu možno znova zapnúť až po samostatnom úspešnom runtime teste.
 - Opätovná inštalácia toho istého podpísaného APK zachovala účet, médiá a PIN; prehrávanie sa znova spustilo a nastavenia zostali zamknuté. Toto overenie používalo ADB inštaláciu, nie samoaktualizáciu cez PackageInstaller.
 - Philips, Android 11 runtime, reálny 4K výkon a súbeh s ArtemisOne zatiaľ neboli overené. Test podpisu pre API 30 nie je testom celého behu aplikácie na Android 11.
+
+## Aktualizácia 1.0.1 (versionCode 3)
+
+Nastavovací kód prvého webového účtu má teraz šesť náhodných číslic namiesto 43-znakového reťazca. Na TV je veľký číselný údaj v skupinách `123 456`; web prijme číslice s medzerou aj bez nej a zobrazí ich pri písaní. Platnosť zostáva 15 minút od spustenia servera, kód je jednorazový a API zachováva limity pokusov. Relácie naďalej používajú plné 256-bitové tokeny. PIN TV a heslá existujúcich účtov sa nemenia.
+
+`parksnow-3.apk` má rovnaký trvalý podpis ako 1.0.0. Nainštalujte ho ako aktualizáciu bez odinštalovania ParkSnow a bez vymazania dát. Potom otvorte nastavenia TV → Webová administrácia → Zobraziť kód nastavenia. Obnovte webovú stránku a použite nový šesťmiestny kód. Ak účet už existuje, nastavovací kód sa nepýta; použite svoje meno a heslo. Ak kód vyprší, zastavte a znova spustite lokálny server.
+
+Testy: 32 jednotkových testov, release lint, štyri instrumentačné testy (prvotné nastavenie, vedúce nuly/medzery, nesprávny kód, jednorazovosť, expirácia, limit pokusov a regresia zmeny hesla). Kryptografický podpis je zhodný s prvým vydaním.
+
+Reálne overenie 1.0.1 na izolovanom ARM64 TV emulátore: aktualizácia zachovala účet a zamknutý PIN. Čistá inštalácia zobrazila veľký kód v skupinách po troch. Mobilný Chrome overil nesprávny aj správny kód, vytvorenie Admina a následné prihlásenie po obnovení stránky bez požiadavky na kód. Bez JavaScript výnimiek.

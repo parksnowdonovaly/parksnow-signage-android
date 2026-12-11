@@ -10,4 +10,5 @@
     <string name="server_permission_denied">Na spustenie servera povoľte prístup k lokálnej sieti v nastaveniach Androidu.</string>
     <string name="server_starting">Spúšťa sa zabezpečený server…</string>
     <string name="server_fingerprint">Odtlačok certifikátu TLS (SHA-256)</string>
+    <string name="server_setup_help">Prepíšte 6 číslic do webovej administrácie. Kód platí 15 minút od spustenia servera. Nie je to PIN nastavení TV.</string>
 </resources>
