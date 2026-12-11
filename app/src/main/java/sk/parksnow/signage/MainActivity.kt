@@ -9,6 +9,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import android.util.Log
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.withResumed
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import sk.parksnow.signage.auth.TvSettingsAccess
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
 import sk.parksnow.signage.ui.TvSettingsGate
@@ -50,7 +56,12 @@ class MainActivity : ComponentActivity() {
         } catch (error: RuntimeException) {
             Log.w(SWITCH_LOG_TAG, "Could not automatically start local server", error)
         }
-        startActivity(Startup.player(this))
+        lifecycleScope.launch {
+            val configured = try { withContext(Dispatchers.IO) { TvSettingsAccess(this@MainActivity).initialized() } }
+                catch (_: java.io.IOException) { false }
+            // First launch collects the local PIN before automatic playback. Corruption stays locked.
+            if (configured) lifecycle.withResumed { startActivity(Startup.player(this@MainActivity)) }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -67,9 +78,10 @@ class MainActivity : ComponentActivity() {
             ParkSnowSignageTheme {
                 if (settingsActive) key(settingsGeneration) {
                     TvSettingsGate(
-                        onPlay = { startPlaybackAndServer() },
-                        onExit = { moveTaskToBack(true) },
-                        onStartServer = { startAutomatically() },
+                        onDismiss = { startPlaybackAndServer() },
+                        onPinCreated = {
+                            if (!intent.getBooleanExtra(Startup.SHOW_SETTINGS, false)) startPlaybackAndServer()
+                        },
                     ) {
                         TvSettingsScreen(
                             language = getSharedPreferences("appearance", MODE_PRIVATE).getString("language", "sk") ?: "sk",

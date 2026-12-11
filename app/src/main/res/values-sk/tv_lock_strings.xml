@@ -1,15 +1,11 @@
 <resources>
-    <string name="tv_unlock_title">Nastavenia sú uzamknuté</string>
-    <string name="tv_unlock_help">Prihláste sa účtom Admin, ktorý používate vo webovej administrácii.</string>
-    <string name="tv_unlock_username">Používateľské meno</string>
-    <string name="tv_unlock_password">Heslo</string>
-    <string name="tv_unlock_action">Odomknúť nastavenia</string>
+    <string name="tv_unlock_title">Nastavenia sú zamknuté</string>
+    <string name="tv_pin_setup">Nastavte 4-miestny PIN</string>
+    <string name="tv_pin_confirm">Zopakujte PIN</string>
+    <string name="tv_pin_label">PIN</string>
+    <string name="tv_pin_mismatch">PIN kódy sa nezhodujú. Nastavte PIN znova.</string>
     <string name="tv_unlock_checking">Overujem…</string>
-    <string name="tv_unlock_rejected">Nesprávne údaje alebo účet nemá rolu Admin.</string>
+    <string name="tv_unlock_rejected">Nesprávny PIN.</string>
     <string name="tv_unlock_limited">Príliš veľa pokusov. Skúste znova o 5 minút.</string>
-    <string name="tv_unlock_unavailable">Prístupy sa nepodarilo overiť. Nastavenia zostávajú uzamknuté.</string>
-    <string name="tv_unlock_setup">Prvé nastavenie</string>
-    <string name="tv_unlock_setup_help">Otvorte webovú administráciu a vytvorte účet Admin. Potom ním odomknete nastavenia na TV.</string>
-    <string name="tv_unlock_setup_code">Nastavovací kód: %1$s</string>
-    <string name="tv_unlock_start_server">Spustiť webovú administráciu</string>
+    <string name="tv_unlock_unavailable">PIN sa nepodarilo overiť. Nastavenia zostávajú zamknuté.</string>
 </resources>

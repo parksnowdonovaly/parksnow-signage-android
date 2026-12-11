@@ -18,9 +18,19 @@
 
 Stav viditeľnosti Android aktivity nie je dôkazom fyzicky zobrazeného zdroja na profesionálnom paneli. Aplikácia nevytvára vymyslené výkazy QEX. Automatické striedanie bolo odstránené; pôvodné API vracia 404. Žiadny výsledok emulátora nepotvrdzuje vlastnosti Philipsu.
 
+## Jednoduchý PIN na TV – 11. december 2026
+
+Lokálne meno/heslo Admina nahradil samostatný štvormiestny PIN. Prvé otvorenie vyžiada zvolenie a zopakovanie PIN-u. Zamknutá obrazovka obsahuje iba text a maskované číselné pole; bez loga a bez webových prihlasovacích údajov. Po štvrtej číslici sa automaticky overí. Späť vráti prehrávač, odchod/recreate zruší odomknutie.
+
+PIN je hashovaný, päť chybných pokusov vyvolá päťminútovú blokáciu uloženú aj cez reštart procesu. Bežná aktualizácia ho zachová; export/obnova konfigurácie ani zmena webového hesla ho nemenia. Webové prihlasovanie a roly ostávajú oddelené. Pri prvom otvorení prehrávanie počká na vytvorenie PIN-u; ďalšie spustenia prehrávajú automaticky.
+
+Overenie PIN-u: debug/release build a lint prešli. Päť instrumentačných testov overilo potvrdenie PIN-u, nesprávny PIN, uloženie hashu, trvalý limit pokusov a jeho vypršanie, poškodené úložisko, nezávislosť od webového hesla, zamknutie po recreate/pozadí, prvé aj následné automatické prehrávanie a zachovanie PIN-u pri obnove starej zálohy. Číselné zadanie sa overilo aj cez vstup emulátora; zamknutá obrazovka bola vizuálne skontrolovaná bez loga a mena účtu. Fyzický Philips sa netestoval.
+
+Finálny debug APK je nainštalovaný na bežnom emulátore cez aktualizáciu bez odinštalovania. SHA-256 APK a živé webové súbory sa zhodujú so zostavením; účty, médiá, poradie a nastavenia zostali zachované. Obsluhe sa ponechalo prvé zvolenie vlastného PIN-u.
+
 ## Zjednodušenie pred nasadením – 11. december 2026
 
-Podľa rozhodnutia používateľa boli odstránené automatické striedanie ParkSnow/QEX (vrátane API), samostatné playlisty, lokálny import súborov/Inbox na TV a debug časovač/receiver prepínania. Médiá, hodiny a oznamy zostávajú v spoločnom pláne; časová platnosť jednotlivých médií zostáva funkčná. TV nastavenia naďalej vyžadujú Admin prihlásenie.
+Podľa rozhodnutia používateľa boli odstránené automatické striedanie ParkSnow/QEX (vrátane API), samostatné playlisty, lokálny import súborov/Inbox na TV a debug časovač/receiver prepínania. Médiá, hodiny a oznamy zostávajú v spoločnom pláne; časová platnosť jednotlivých médií zostáva funkčná. TV nastavenia sú chránené lokálnym PIN-om (pozri aktualizáciu nižšie).
 
 Staré playlisty sa jednorazovo migrujú a archivujú; programy s globálnymi harmonogramami vyžadujú kontrolu a opätovnú aktiváciu položiek, aby sa nerozšíril povolený reklamný čas. Staršie zálohy sa migrujú a odstránené nastavenia striedania sa ignorujú. Bežné čítanie plánu už playlisty nevyhodnocuje.
 
@@ -83,7 +93,7 @@ Overenie finálnej verzie:
 - Debug/release zostavenie a lint prešli. Chrome overil tri načítania náhľadu cez HTTPS pri pokračujúcom vykresľovaní videa, bez zisteného zaseknutia alebo JS chyby.
 - Finálne APK bolo aktualizované v hlavnom balíku emulátora; kontrolný súčet zodpovedá buildu. Médiá, účty a nastavenia zostali zachované; prvotné nastavenie sa znova nevyžaduje.
 
-## Zamknutie TV nastavení a autor – 11. december 2026
+## Pôvodné zamknutie TV nastavení a autor – nahradené PIN-om
 
 - Lokálne nastavenia vyžadujú existujúce meno a heslo Admina. Pred prvým účtom sa zobrazí iba úvodný prístup do webu; poškodené účty nezapnú úvodné nastavenie.
 - Odomknutie je len v pamäti aktuálnej obrazovky. Odchod do pozadia/recreate ho zruší. Overovanie hesla beží mimo UI vlákna, pokusy sú obmedzené; Editor je odmietnutý.

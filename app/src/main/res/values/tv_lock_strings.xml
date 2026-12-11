@@ -1,15 +1,11 @@
 <resources>
     <string name="tv_unlock_title">Settings are locked</string>
-    <string name="tv_unlock_help">Sign in with the Admin account you use in the web administration.</string>
-    <string name="tv_unlock_username">Username</string>
-    <string name="tv_unlock_password">Password</string>
-    <string name="tv_unlock_action">Unlock settings</string>
+    <string name="tv_pin_setup">Set a 4-digit PIN</string>
+    <string name="tv_pin_confirm">Enter the PIN again</string>
+    <string name="tv_pin_label">PIN</string>
+    <string name="tv_pin_mismatch">PINs do not match. Set your PIN again.</string>
     <string name="tv_unlock_checking">Checking…</string>
-    <string name="tv_unlock_rejected">Incorrect credentials or the account is not an Admin.</string>
+    <string name="tv_unlock_rejected">Incorrect PIN.</string>
     <string name="tv_unlock_limited">Too many attempts. Try again in 5 minutes.</string>
-    <string name="tv_unlock_unavailable">Unable to verify access. Settings remain locked.</string>
-    <string name="tv_unlock_setup">First-time setup</string>
-    <string name="tv_unlock_setup_help">Open the web administration and create an Admin account. Then use it to unlock TV settings.</string>
-    <string name="tv_unlock_setup_code">Setup code: %1$s</string>
-    <string name="tv_unlock_start_server">Start web administration</string>
+    <string name="tv_unlock_unavailable">Unable to verify PIN. Settings remain locked.</string>
 </resources>

@@ -35,12 +35,14 @@ Staré šifrované zálohy doplnia nové nastavenia bezpečnými predvolenými h
 
 Staré polia `clockEnabled`, `clockSeconds`, `clockEvery` zostávajú iba pre čítanie starých konfigurácií; web ich už neponúka. Na pridávanie hodín používajte `POST /api/v1/media/clock`.
 
-## Ochrana lokálnych nastavení na TV
+## PIN lokálnych nastavení na TV
 
-Po vytvorení prvého účtu sú lokálne nastavenia prístupné len po zadaní mena a hesla existujúceho Admina. Editor ani nesprávne heslo prístup neposkytnú. Používa sa rovnaké hashovanie hesiel ako pre web, výpočet beží mimo UI vlákna a lokálne pokusy sú obmedzené na 8 za 5 minút v rámci procesu. Reštart obrazovky formulára tento limit nevymaže.
+Pri prvom otvorení aplikácie si obsluha zvolí vlastný štvormiestny číselný PIN a zopakuje ho. Po aktualizácii verzie, ktorá ešte PIN nemala, sa táto voľba zobrazí tiež iba raz. Nie je nastavený žiadny univerzálny PIN. Následné otvorenie nastavení zobrazí iba text „Nastavenia sú zamknuté“ a jedno maskované pole PIN — bez loga, mena účtu či webového nastavovacieho kódu. Po štvrtej číslici sa PIN overí automaticky. Späť po nastavení PIN-u vráti prehrávanie.
 
-Odomknutie sa neukladá. Odchod z Activity, uspatie s pozastavením Activity, opätovné vytvorenie obrazovky a nový požiadavok na nastavenia vyžadujú nové prihlásenie. Zmena jazyka tiež vytvorí novú Activity a uzamkne ju. Počas otvorenej odomknutej obrazovky sa nevyžaduje heslo pre každé jednotlivé tlačidlo.
+PIN je nezávislý od webových účtov Admin/Editor. Webové prihlasovanie, prvotný webový nastavovací kód a roly zostávajú nezmenené. Webový nastavovací kód je dostupný v odomknutých TV nastaveniach administrácie.
 
-Pred založením prvého Admina sa zobrazí len úvodný prístup do webu a nastavovací kód; samotné nastavenia nie sú prístupné. Po založení účtu cez web sa TV formulár prepne na prihlásenie. Poškodené úložisko účtov sa nepovažuje za nové zariadenie a nastavenia neodomkne.
+Ukladá sa iba náhodná soľ a PBKDF2-HMAC-SHA256 hash (600 000 iterácií), nie čitateľný PIN. Po piatich nesprávnych pokusoch sa overovanie zablokuje na päť minút. Počítadlo aj koniec blokácie sa ukladajú atomicky a prežijú znovuotvorenie aj reštart procesu. Poškodené úložisko neotvorí nastavenia ani voľbu nového PIN-u. Výpočet hashu beží mimo UI vlákna.
 
-Spustenie prehrávania a odchod ostávajú dostupné aj zo zamknutej obrazovky. Automatické prehrávanie a server nevyžadujú interaktívne prihlásenie. Ide o ochranu nastavení ParkSnow, nie uzamknutie celého Androidu alebo zásah do QEX. Núdzové vypnutie prekrytia otvorením lokálnej aplikácie zostáva zachované.
+PIN je uložený v súkromnom `no_backup/tv-settings-pin-v1.json`. Bežná aktualizácia APK ho zachová. Export/obnova webovej konfigurácie ho nemenia ani neobnovujú; rovnako sa neprenáša systémovou zálohou na nové zariadenie. Android systémové zálohovanie ostatných povolených dát zostáva zapnuté. Odomknutie je iba v pamäti: odchod z Activity, uspatie s pozastavením, recreate a nový požiadavok na nastavenia ho zrušia.
+
+Server sa pri bežnom spustení zapne automaticky. Prvé otvorenie počká s prehrávaním na vytvorenie PIN-u; ďalšie spustenia prehrávajú automaticky bez zadávania PIN-u. Lokálne otvorenie aplikácie stále ukončí prekrytie ako núdzový návrat. PIN chráni nastavenia ParkSnow, nie celý Android ani konfiguráciu QEX.

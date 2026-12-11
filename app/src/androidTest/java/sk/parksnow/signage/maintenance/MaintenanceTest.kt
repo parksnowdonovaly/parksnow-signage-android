@@ -78,6 +78,19 @@ class MaintenanceTest {
         assertTrue(restored.getLong("revision") > 2)
     }
 
+    @Test fun restoringAnOlderConfigurationDoesNotResetTheLocalTvPin() = isolated { context ->
+        Accounts(context).setup("test-admin", "Account-password-123")
+        val backup = ConfigurationBackup(context)
+        val beforePin = backup.export(password)
+        val pin = sk.parksnow.signage.auth.TvSettingsAccess(context)
+        pin.setup("5821")
+        val file = File(context.noBackupFilesDir, sk.parksnow.signage.auth.TvSettingsAccess.FILE_NAME)
+        val original = file.readBytes()
+        backup.restore(beforePin, password) { }
+        assertArrayEquals(original, file.readBytes())
+        assertEquals(sk.parksnow.signage.auth.TvSettingsAccess.Result.ALLOWED, pin.unlock("5821"))
+    }
+
     @Test fun rejectsWrongPasswordTamperingAndFutureSchemaWithoutChangingAccounts() = isolated { context ->
         Accounts(context).setup("test-admin", "Account-password-123")
         val backup = ConfigurationBackup(context)
