@@ -62,6 +62,22 @@ class MaintenanceTest {
         assertEquals(20, context.getSharedPreferences("offline-player", 0).getInt("image-seconds", 0))
     }
 
+    @Test fun restoresLegacyDirectCatalogWithoutReintroducingPlaylistFields() = isolated { context ->
+        Accounts(context).setup("test-admin", "Account-password-123")
+        val catalog = File(context.noBackupFilesDir, "program.json")
+        catalog.writeText(JSONObject().put("program", JSONObject().put("revision", 2)
+            .put("defaultPlaylistId", "").put("playlists", JSONArray()).put("schedules", JSONArray()))
+            .put("media", JSONObject()).toString())
+        val backup = ConfigurationBackup(context)
+        val old = backup.export(password)
+        catalog.delete()
+        backup.restore(old, password) { }
+        val restored = JSONObject(catalog.readText()).getJSONObject("program")
+        assertFalse(restored.has("playlists"))
+        assertFalse(restored.has("schedules"))
+        assertTrue(restored.getLong("revision") > 2)
+    }
+
     @Test fun rejectsWrongPasswordTamperingAndFutureSchemaWithoutChangingAccounts() = isolated { context ->
         Accounts(context).setup("test-admin", "Account-password-123")
         val backup = ConfigurationBackup(context)

@@ -15,8 +15,8 @@ Heslá sú uložené v súkromnom úložisku mimo automatických záloh ako PBKD
 
 | Rola | Práva |
 | --- | --- |
-| Admin | Stav, médiá, playlisty, harmonogram, správa účtov a ovládanie obrazovky |
-| Editor | Stav, médiá, playlisty a výber záložného playlistu. Pravidlá harmonogramu môže čítať ako súčasť programu, ich uloženie so zmenami je zakázané. |
+| Admin | Stav, spoločný plán médií s časovou platnosťou, správa účtov a ovládanie obrazovky |
+| Editor | Stav, médiá, ich poradie a časová platnosť. Nemôže meniť systémové nastavenia ani používateľov. |
 
 ## REST API
 
@@ -36,7 +36,7 @@ Všetky dátové trasy vyžadujú reláciu. Po úspešnom prihlásení posielajt
 
 Ovládanie displeja opisuje [Philips SICP a ručné prepínanie](philips-sicp.md).
 
-Správu médií, playlistov a harmonogramov opisuje [dokumentácia obsahu](media-program.md).
+Správu médií, priameho poradia a časovej platnosti opisuje [dokumentácia obsahu](media-program.md).
 
 ## Rozšírené funkcie zariadenia
 

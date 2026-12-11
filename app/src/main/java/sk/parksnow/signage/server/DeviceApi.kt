@@ -15,16 +15,13 @@ import java.io.IOException
 
 internal class DeviceApi(private val context: Context) {
     fun serve(request: IHTTPSession, actor: Account): Response? {
-        if (request.uri !in listOf("/api/v1/settings", "/api/v1/player", "/api/v1/rotation")) return null
+        if (request.uri !in listOf("/api/v1/settings", "/api/v1/player")) return null
         if (!request.uri.endsWith("player") && actor.role != Role.ADMIN) return error(Response.Status.FORBIDDEN, "forbidden")
         val allowed = if (!request.uri.endsWith("player")) listOf(Method.GET, Method.PUT) else listOf(Method.GET, Method.POST)
         if (request.method !in allowed) return error(Response.Status.METHOD_NOT_ALLOWED, "method_not_allowed")
             .apply { addHeader("Allow", allowed.joinToString(", ")) }
         return try {
-            if (request.uri.endsWith("rotation")) {
-                val rotation = sk.parksnow.signage.display.RotationSettings(context)
-                json(Response.Status.OK, if (request.method == Method.PUT) rotation.save(body(request)) else rotation.state())
-            } else if (request.uri.endsWith("settings")) {
+            if (request.uri.endsWith("settings")) {
                 val settings = DeviceSettings(context)
                 if (request.method == Method.PUT) settings.save(body(request))
                 val active = LocalServerService.state.value as? LocalServerState.Running
@@ -42,7 +39,7 @@ internal class DeviceApi(private val context: Context) {
             }
         } catch (_: IllegalArgumentException) { error(Response.Status.BAD_REQUEST, "invalid_settings") }
         catch (_: org.json.JSONException) { error(Response.Status.BAD_REQUEST, "invalid_settings") }
-        catch (e: IllegalStateException) { error(Response.Status.CONFLICT, if (e.message == "switching_not_verified") "switching_not_verified" else "limit_below_usage") }
+        catch (e: IllegalStateException) { error(Response.Status.CONFLICT, "limit_below_usage") }
         catch (_: java.time.DateTimeException) { error(Response.Status.BAD_REQUEST, "invalid_settings") }
         catch (_: EOFException) { error(Response.Status.BAD_REQUEST, "incomplete_body") }
         catch (_: IOException) { error(Response.Status.INTERNAL_ERROR, "storage_error") }

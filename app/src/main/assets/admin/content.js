@@ -2,54 +2,38 @@ import { showAddContent, showClockPreview } from '/assets/add-content.js';
 import { playbackButtons } from '/assets/device.js';
 const words = {
   sk: {
-    addContent: 'Pridať obsah', playbackOverview: 'Prehľad prehrávania', countMedia: 'Počet položiek', actionsMedia: 'Akcie', formatMedia: 'Formát', editMedia: 'Upraviť', cancelMedia: 'Zrušiť', availability: 'Platnosť', always: 'Bez obmedzenia', activeMedia: 'Zapnuté', inactiveMedia: 'Vypnuté', media: 'Médiá', playlists: 'Playlisty', schedule: 'Harmonogram', needToken: 'Prihláste sa do ParkSnow.',
+    legacyReview: 'Staré playlisty boli prevedené. Položky so starým harmonogramom sú vypnuté; skontrolujte ich platnosť a aktivujte ich.', addContent: 'Pridať obsah', playbackOverview: 'Prehľad prehrávania', countMedia: 'Počet položiek', actionsMedia: 'Akcie', formatMedia: 'Formát', editMedia: 'Upraviť', cancelMedia: 'Zrušiť', availability: 'Platnosť', always: 'Bez obmedzenia', activeMedia: 'Zapnuté', inactiveMedia: 'Vypnuté', media: 'Médiá', needToken: 'Prihláste sa do ParkSnow.',
     loadingContent: 'Načítavam obsah…', upload: 'Nahrať médiá', drop: 'Presuňte sem videá alebo obrázky',
     search: 'Hľadať podľa názvu', all: 'Všetky formáty', images: 'Obrázky', videos: 'Videá',
     title: 'Názov', enabled: 'Aktívne', from: 'Platnosť od', until: 'Platnosť do',
     save: 'Uložiť', delete: 'Odstrániť', preview: 'Načítať náhľad', empty: 'Žiadne položky.',
     saved: 'Zmeny uložené.', deleted: 'Položka odstránená.', uploaded: 'Nahraté súbory',
-    deleteMedia: 'Odstrániť toto médium z úložiska?', removePlaylist: 'Odstrániť playlist aj jeho pravidlá?',
-    default: 'Záložný playlist', none: 'Žiadny', playlistName: 'Názov playlistu', create: 'Pridať playlist',
-    selectMedia: 'Vybrať médium', add: 'Pridať', duration: 'Dĺžka obrázka (s)', up: 'Posunúť vyššie',
-    down: 'Posunúť nižšie', remove: 'Odobrať', saveProgram: 'Uložiť playlisty a harmonogram',
-    reload: 'Načítať zo zariadenia', discard: 'Zahodiť neuložené zmeny?',
-    addRule: 'Pridať pravidlo', start: 'Začiatok', end: 'Koniec', days: 'Dni v týždni',
-    rule: 'Pravidlo', scheduleHint: 'Použije sa prvé zhodné pravidlo v časovom pásme zariadenia.',
-    scheduleEmpty: 'Pred pridaním pravidla vytvorte playlist.', unsaved: 'Neuložené zmeny',
+    deleteMedia: 'Odstrániť toto médium z úložiska?', duration: 'Dĺžka obrázka (s)', up: 'Posunúť vyššie',
+    down: 'Posunúť nižšie', reload: 'Načítať zo zariadenia', start: 'Začiatok', end: 'Koniec', days: 'Dni v týždni',
     weekdays: ['Po', 'Ut', 'St', 'Št', 'Pi', 'So', 'Ne'],
     invalid_input: 'Skontrolujte názvy, trvanie, dni a rozsahy dátumov a časov.',
     storage_limit: 'Súbor presahuje limit úložiska alebo povinnú rezervu.',
     invalid_media: 'Súbor je poškodený alebo má nepodporovaný formát.',
     program_changed: 'Program sa medzičasom zmenil. Načítajte aktuálnu verziu.',
-    forbidden: 'Táto zmena harmonogramu vyžaduje rolu Admin.',
-    media_in_use: 'Médium je v playliste. Najprv ho z neho odoberte a uložte playlist.',
     upload_busy: 'Zariadenie už spracúva nahrávanie. Skúste znova.',
     preview_unavailable: 'Náhľad pre toto médium nie je dostupný.',
     preview_busy: 'Zariadenie spracúva iné náhľady. Skúste znova.',
     unavailable: 'Požiadavka zlyhala. Skontrolujte spojenie a skúste znova.',
   },
   en: {
-    addContent: 'Add content', playbackOverview: 'Playback overview', countMedia: 'Items', actionsMedia: 'Actions', formatMedia: 'Format', editMedia: 'Edit', cancelMedia: 'Cancel', availability: 'Availability', always: 'Any date', activeMedia: 'Enabled media', inactiveMedia: 'Inactive media', media: 'Media', playlists: 'Playlists', schedule: 'Schedule', needToken: 'Sign in to ParkSnow.',
+    legacyReview: 'Legacy playlists were converted. Scheduled items are disabled; review their availability and enable them.',
+    addContent: 'Add content', playbackOverview: 'Playback overview', countMedia: 'Items', actionsMedia: 'Actions', formatMedia: 'Format', editMedia: 'Edit', cancelMedia: 'Cancel', availability: 'Availability', always: 'Any date', activeMedia: 'Enabled media', inactiveMedia: 'Inactive media', media: 'Media', needToken: 'Sign in to ParkSnow.',
     loadingContent: 'Loading content…', upload: 'Upload media', drop: 'Drop videos or images here',
     search: 'Search by name', all: 'All formats', images: 'Images', videos: 'Videos',
     title: 'Name', enabled: 'Active', from: 'Valid from', until: 'Valid until',
     save: 'Save', delete: 'Delete', preview: 'Load preview', empty: 'No items.',
     saved: 'Changes saved.', deleted: 'Item deleted.', uploaded: 'Files uploaded',
-    deleteMedia: 'Delete this media from storage?', removePlaylist: 'Delete this playlist and its rules?',
-    default: 'Fallback playlist', none: 'None', playlistName: 'Playlist name', create: 'Add playlist',
-    selectMedia: 'Select media', add: 'Add', duration: 'Image duration (s)', up: 'Move up',
-    down: 'Move down', remove: 'Remove', saveProgram: 'Save playlists and schedule',
-    reload: 'Reload from device', discard: 'Discard unsaved changes?',
-    addRule: 'Add rule', start: 'Start', end: 'End', days: 'Days of week', rule: 'Rule',
-    scheduleHint: 'The first matching rule applies in the device time zone.',
-    scheduleEmpty: 'Create a playlist before adding a rule.', unsaved: 'Unsaved changes',
-    weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    deleteMedia: 'Delete this media from storage?', duration: 'Image duration (s)', up: 'Move up',
+    down: 'Move down', reload: 'Reload from device', start: 'Start', end: 'End', days: 'Days of week', weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     invalid_input: 'Check names, durations, days, date ranges and time ranges.',
     storage_limit: 'The file exceeds the storage limit or minimum free space.',
     invalid_media: 'The file is damaged or its format is unsupported.',
     program_changed: 'The program changed. Reload the latest version.',
-    forbidden: 'Changing the schedule requires the Admin role.',
-    media_in_use: 'This media is in a playlist. Remove it there and save the playlist first.',
     upload_busy: 'The device is processing another upload. Try again.',
     preview_unavailable: 'A preview is unavailable for this item.',
     preview_busy: 'The device is processing other previews. Try again.',
@@ -118,10 +102,8 @@ export function mountContent(root, { request, uploadRequest, language }) {
   let tab = '';
   let connected = false;
   let shownLanguage;
-  let isAdmin = false;
   let media;
   let program;
-  let dirty = false;
   let loadId = 0;
   let search = '';
   let type = '';
@@ -133,7 +115,6 @@ export function mountContent(root, { request, uploadRequest, language }) {
   let previewUrls = [];
   let uploadFailures = [];
   const t = key => contentText(language(), key) ?? contentText(language(), 'unavailable');
-  const listOptions = () => program.playlists.map(playlist => [playlist.id, playlist.title]);
 
   function notify(text, error = false) {
     message = text;
@@ -158,41 +139,7 @@ export function mountContent(root, { request, uploadRequest, language }) {
       if (nonce !== loadId) return;
       media = library.media;
       program = nextProgram;
-      dirty = false;
-      notify('');
-    } catch (error) {
-      if (nonce === loadId) notify(errorText(error), true);
-    } finally {
-      if (nonce === loadId) {
-        working = false;
-        render();
-      }
-    }
-  }
-
-  function setDirty() {
-    dirty = true;
-    const mark = root.querySelector('.dirty-mark');
-    if (mark) mark.hidden = false;
-  }
-
-  function change(action) {
-    action();
-    setDirty();
-    render();
-  }
-
-  async function saveProgram() {
-    if (working) return;
-    working = true;
-    const nonce = loadId;
-    render();
-    try {
-      const next = await request('/program', 'PUT', program);
-      if (nonce !== loadId) return;
-      program = next;
-      dirty = false;
-      notify(t('saved'));
+      notify(program.legacyScheduleReview ? t('legacyReview') : '', program.legacyScheduleReview);
     } catch (error) {
       if (nonce === loadId) notify(errorText(error), true);
     } finally {
@@ -319,7 +266,7 @@ export function mountContent(root, { request, uploadRequest, language }) {
   function mediaCard(item) {
     const card = el('article', '', 'media-row');
     card.dataset.mediaId = item.id;
-    card.draggable = !working && !uploadInfo && !program.playlists.length;
+    card.draggable = !working && !uploadInfo;
     card.addEventListener('dragstart', event => { draggedMedia = item.id; event.dataTransfer.setData('text/plain', item.id); });
     card.addEventListener('dragend', () => { draggedMedia = undefined; });
     card.addEventListener('dragover', event => { if (draggedMedia) event.preventDefault(); });
@@ -436,7 +383,7 @@ export function mountContent(root, { request, uploadRequest, language }) {
       } finally { download.disabled = false; }
     });
     if (item.kind !== 'clock') actions.append(mediaIcon(download, 'download', true));
-    if (!program.playlists.length) {
+    {
       const index = media.indexOf(item);
       const up = button('↑', () => moveMedia(index, index - 1)); up.title = t('up'); up.setAttribute('aria-label', t('up')); up.disabled = index === 0;
       const down = button('↓', () => moveMedia(index, index + 1)); down.title = t('down'); down.setAttribute('aria-label', t('down')); down.disabled = index === media.length - 1;
@@ -482,133 +429,11 @@ export function mountContent(root, { request, uploadRequest, language }) {
     finally { if (nonce === loadId) { working = false; render(); } }
   }
 
-  function reorder(list, from, to) {
-    if (to < 0 || to >= list.length || from === to) return;
-    change(() => list.splice(to, 0, list.splice(from, 1)[0]));
-  }
-
-  function reorderButtons(list, index) {
-    const controls = el('div', '', 'actions');
-    const up = button('↑', () => reorder(list, index, index - 1));
-    const down = button('↓', () => reorder(list, index, index + 1));
-    up.setAttribute('aria-label', t('up'));
-    down.setAttribute('aria-label', t('down'));
-    up.disabled = index === 0;
-    down.disabled = index === list.length - 1;
-    controls.append(up, down);
-    return controls;
-  }
-
-  function playlistView() {
-    const area = el('div', '', 'content-stack');
-    const createBar = el('div', '', 'fields');
-    let draft = '';
-    createBar.append(field(t('playlistName'), '', 'text', value => { draft = value; }),
-      button(t('create'), () => {
-        if (!draft.trim()) return;
-        change(() => {
-          const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), byte => byte.toString(16).padStart(2, '0')).join('');
-          program.playlists.push({ id, title: draft.trim(), items: [] });
-          if (program.playlists.length === 1) program.defaultPlaylistId = id;
-        });
-      }));
-    area.append(createBar, select(t('default'), program.defaultPlaylistId, [['', t('none')], ...listOptions()],
-      value => { program.defaultPlaylistId = value; setDirty(); }));
-    for (const playlist of program.playlists) {
-      const card = el('article', '', 'panel content-stack');
-      card.append(field(t('title'), playlist.title, 'text', value => { playlist.title = value; setDirty(); }));
-      const available = media.filter(item => !playlist.items.some(entry => entry.mediaId === item.id));
-      let selected = '';
-      const addRow = el('div', '', 'fields');
-      addRow.append(select(t('selectMedia'), '', [['', t('none')], ...available.map(item => [item.id, item.title])],
-        value => { selected = value; }),
-      button(t('add'), () => {
-        if (selected) change(() => playlist.items.push({ mediaId: selected, seconds: 8 }));
-      }));
-      card.append(addRow);
-      let draggedIndex;
-      playlist.items.forEach((item, index) => {
-        const row = el('div', '', 'record');
-        row.draggable = true;
-        row.addEventListener('dragstart', event => {
-          draggedIndex = index;
-          event.dataTransfer.setData('text/plain', String(index));
-        });
-        row.addEventListener('dragend', () => { draggedIndex = undefined; });
-        row.addEventListener('dragover', event => {
-          if (draggedIndex !== undefined) event.preventDefault();
-        });
-        row.addEventListener('drop', event => {
-          if (draggedIndex === undefined) return;
-          event.preventDefault();
-          reorder(playlist.items, draggedIndex, index);
-        });
-        row.append(el('strong', media.find(entry => entry.id === item.mediaId)?.title || item.mediaId));
-        const duration = field(t('duration'), item.seconds, 'number', value => { item.seconds = Number(value); setDirty(); });
-        duration.querySelector('input').min = 1;
-        duration.querySelector('input').max = 300;
-        if (media.find(entry => entry.id === item.mediaId)?.mimeType.startsWith('image/')) row.append(duration);
-        row.append(reorderButtons(playlist.items, index), button(t('remove'), () => change(() => playlist.items.splice(index, 1))));
-        card.append(row);
-      });
-      card.append(button(t('delete'), () => {
-        if (!isAdmin && program.schedules.some(rule => rule.playlistId === playlist.id)) {
-          notify(t('forbidden'), true);
-          return;
-        }
-        if (!window.confirm(t('removePlaylist'))) return;
-        change(() => {
-          program.playlists = program.playlists.filter(entry => entry.id !== playlist.id);
-          program.schedules = program.schedules.filter(entry => entry.playlistId !== playlist.id);
-          if (program.defaultPlaylistId === playlist.id) program.defaultPlaylistId = '';
-        });
-      }, 'danger'));
-      area.append(card);
-    }
-    return area;
-  }
-
-  function scheduleView() {
-    const area = el('div', '', 'content-stack');
-    area.append(el('p', t('scheduleHint')));
-    if (!program.playlists.length) {
-      area.append(el('p', t('scheduleEmpty')));
-      return area;
-    }
-    area.append(button(t('addRule'), () => change(() => program.schedules.push({
-      playlistId: program.playlists[0].id, days: [1, 2, 3, 4, 5, 6, 7],
-      start: '08:00', end: '18:00', from: '', until: '',
-    }))));
-    program.schedules.forEach((rule, index) => {
-      const card = el('article', '', 'panel content-stack');
-      card.append(el('h2', `${t('rule')} ${index + 1}`));
-      const fields = el('div', '', 'fields');
-      const set = key => value => { rule[key] = value; setDirty(); };
-      fields.append(select(t('playlists'), rule.playlistId, listOptions(), set('playlistId')),
-        field(t('start'), rule.start, 'time', set('start')), field(t('end'), rule.end, 'time', set('end')),
-        field(t('from'), rule.from, 'date', set('from')), field(t('until'), rule.until, 'date', set('until')));
-      const days = el('fieldset', '', 'days');
-      days.append(el('legend', t('days')));
-      t('weekdays').forEach((day, offset) => {
-        const value = offset + 1;
-        days.append(field(day, rule.days.includes(value), 'checkbox', checked => {
-          rule.days = checked ? [...rule.days, value] : rule.days.filter(entry => entry !== value);
-          setDirty();
-        }));
-      });
-      const actions = reorderButtons(program.schedules, index);
-      actions.append(button(t('remove'), () => change(() => program.schedules.splice(index, 1))));
-      card.append(fields, days, actions);
-      area.append(card);
-    });
-    return area;
-  }
-
   function render() {
     if (!tab) return;
     for (const url of previewUrls) URL.revokeObjectURL(url);
     previewUrls = [];
-    const heading = el('h1', t(tab === 'media' ? 'playbackOverview' : tab));
+    const heading = el('h1', t('playbackOverview'));
     const notice = el('p', message, `content-message${messageIsError ? ' error' : ''}`);
     notice.setAttribute('role', 'status');
     const header = el('header', '', 'playback-heading');
@@ -624,34 +449,20 @@ export function mountContent(root, { request, uploadRequest, language }) {
       root.append(working ? el('p', t('loadingContent')) : button(t('reload'), load));
       return;
     }
-    if (tab !== 'media' && !(tab === 'schedule' && !program.playlists.length)) {
-      const actions = el('div', '', 'actions');
-      const mark = el('span', t('unsaved'), 'dirty-mark');
-      mark.hidden = !dirty;
-      const save = button(t('saveProgram'), saveProgram, '');
-      const reload = button(t('reload'), () => {
-        if (!dirty || window.confirm(t('discard'))) load();
-      });
-      save.disabled = working;
-      reload.disabled = working || Boolean(uploadInfo);
-      actions.append(save, reload, mark);
-      root.append(actions);
-    }
     const section = el('fieldset', '', 'feature-content');
     section.disabled = working;
-    const view = tab === 'media' || (tab === 'schedule' && !program.playlists.length) ? mediaView() : tab === 'playlists' ? playlistView() : scheduleView();
-    if (tab === 'media') header.append(playbackButtons({ request, language, onError: text => notify(text, Boolean(text)) }), view.querySelector('.media-upload > button'));
+    const view = mediaView();
+    header.append(playbackButtons({ request, language, onError: text => notify(text, Boolean(text)) }), view.querySelector('.media-upload > button'));
     section.append(view);
     root.append(section);
     if (uploadInfo) paintUpload();
   }
 
   return {
-    show(view, authenticated, admin) {
+    show(view, authenticated) {
       const previouslyConnected = connected;
       const changed = tab !== view || connected !== authenticated || shownLanguage !== language();
       connected = authenticated;
-      isAdmin = admin;
       shownLanguage = language();
       tab = view;
       if (!connected && previouslyConnected) {
@@ -663,7 +474,6 @@ export function mountContent(root, { request, uploadRequest, language }) {
         media = undefined;
         program = undefined;
         working = false;
-        dirty = false;
         message = '';
         for (const url of previewUrls) URL.revokeObjectURL(url);
         previewUrls = [];

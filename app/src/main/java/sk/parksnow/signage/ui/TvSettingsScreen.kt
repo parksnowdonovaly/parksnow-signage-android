@@ -23,19 +23,15 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
 import sk.parksnow.signage.R
 import sk.parksnow.signage.StartupControls
-import sk.parksnow.signage.SwitchTestControls
 import sk.parksnow.signage.display.DisplayControls
-import sk.parksnow.signage.media.LocalMediaControls
 import sk.parksnow.signage.server.LocalServerControls
 import sk.parksnow.signage.server.LocalServerService
 import sk.parksnow.signage.server.LocalServerState
 
 private enum class SettingsSection(@StringRes val title: Int, @StringRes val help: Int) {
     OVERVIEW(R.string.tv_overview, R.string.tv_overview_help),
-    PLAYBACK(R.string.tv_playback, R.string.tv_playback_help),
     SERVER(R.string.tv_server, R.string.tv_server_help),
     STARTUP(R.string.tv_startup, R.string.tv_startup_help),
     DISPLAY(R.string.tv_display, R.string.tv_display_help),
@@ -44,7 +40,6 @@ private enum class SettingsSection(@StringRes val title: Int, @StringRes val hel
 
 @Composable
 internal fun TvSettingsScreen(
-    lifecycle: Lifecycle,
     language: String,
     onLanguage: (String) -> Unit,
     onPlay: () -> Unit,
@@ -133,7 +128,6 @@ internal fun TvSettingsScreen(
                                     Text(stringResource(R.string.tv_update_install))
                                 }
                             }
-                            SettingsSection.PLAYBACK -> SettingsCard { LocalMediaControls(lifecycle) }
                             SettingsSection.SERVER -> SettingsCard { LocalServerControls() }
                             SettingsSection.STARTUP -> SettingsCard { StartupControls() }
                             SettingsSection.DISPLAY -> {
@@ -142,7 +136,6 @@ internal fun TvSettingsScreen(
                                     Text("SOURCE → Custom", color = colors.primary, style = MaterialTheme.typography.titleMedium)
                                     DisplayControls()
                                 }
-                                SwitchTestControls()
                             }
                         }
                     }

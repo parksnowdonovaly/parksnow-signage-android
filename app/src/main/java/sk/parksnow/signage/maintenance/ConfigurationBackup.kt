@@ -31,7 +31,6 @@ internal class ConfigurationBackup(private val context: Context) {
         "appearance" to mapOf("language" to "sk"),
         "philips-display" to mapOf("host" to "127.0.0.1", "monitorId" to 1),
         "updates" to mapOf("repository" to "", "channel" to "stable"),
-        "rotation" to mapOf("config" to sk.parksnow.signage.display.RotationSettings.DEFAULT),
         "device-settings" to mapOf("name" to "ParkSnow Signage", "mediaLimitMiB" to 16384, "reserveMiB" to 2048, "muted" to false, "clockEnabled" to false, "clockSeconds" to 10, "clockEvery" to 3),
     )
 
@@ -119,7 +118,8 @@ internal class ConfigurationBackup(private val context: Context) {
             require(Base64.decode(row.getString("hash"), Base64.NO_WRAP).size == 32)
         }
         require(admin)
-        val content = data.getJSONObject("content")
+        val content = sk.parksnow.signage.content.CatalogMigration.migrate(data.getJSONObject("content"),
+            sk.parksnow.signage.media.LocalMediaStore(context).listNow().map { it.file.name })
         val program = Program.read(content.getJSONObject("program"))
         require(program.revision < Long.MAX_VALUE - 1)
         val media = content.getJSONObject("media")
@@ -128,10 +128,6 @@ internal class ConfigurationBackup(private val context: Context) {
             require(MEDIA_ID.matches(id) || sk.parksnow.signage.content.ContentRepository.CLOCK_ID.matches(id))
             MediaSettings.read(media.getJSONObject(id))
         }
-        require(program.playlists.all { list -> list.items.all { item ->
-            (MEDIA_ID.matches(item.mediaId) && File(context.noBackupFilesDir, "media/${item.mediaId}").isFile) ||
-                (sk.parksnow.signage.content.ContentRepository.CLOCK_ID.matches(item.mediaId) && media.has(item.mediaId))
-        } }) { "missing_media" }
         val notices = data.getJSONArray("notices")
         require(notices.length() <= 100)
         val ids = mutableSetOf<String>()
@@ -143,8 +139,7 @@ internal class ConfigurationBackup(private val context: Context) {
         }
         val preferences = data.getJSONObject("preferences")
         // Schema 1 backups from before device settings were added remain restorable.
-        if (!preferences.has("rotation")) preferences.put("rotation", JSONObject(settings.getValue("rotation")))
-        sk.parksnow.signage.display.RotationSettings.validate(JSONObject(preferences.getJSONObject("rotation").getString("config")))
+        preferences.remove("rotation") // Retired feature: tolerate old backups without restoring it.
         if (!preferences.has("device-settings")) preferences.put("device-settings", JSONObject(settings.getValue("device-settings")))
         val device = preferences.getJSONObject("device-settings")
         for (key in listOf("clockEnabled", "clockSeconds", "clockEvery"))

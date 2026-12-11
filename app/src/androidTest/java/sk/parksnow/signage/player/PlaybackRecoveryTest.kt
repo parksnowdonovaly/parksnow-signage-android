@@ -2,7 +2,6 @@ package sk.parksnow.signage.player
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.SystemClock
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
@@ -38,10 +37,8 @@ class PlaybackRecoveryTest {
         try {
             notices.edit().putString("items", "[]").commit()
             instrumentation.context.assets.open("loop.mp4").use { input -> source.outputStream().use { input.copyTo(it) } }
-            media = store.import(Uri.fromFile(source)).file
-            repository.saveProgram(Program(repository.program().getLong("revision"), "recovery-test", listOf(
-                Playlist("recovery-test", "Recovery test", listOf(PlaylistItem(media.name, 3)))
-            )).json(), true)
+            media = source.inputStream().use { store.importUpload(it, source.length()) }.file
+            repository.setTestPlan(listOf(media.name to 3))
             val launched = ActivityScenario.launch<OfflinePlayerActivity>(Intent(context, OfflinePlayerActivity::class.java))
             scenario = launched
             waitFor { PlaybackHealth.snapshot().optLong("renderedFrames") > 10 }

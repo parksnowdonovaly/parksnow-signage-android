@@ -3,7 +3,6 @@ package sk.parksnow.signage.player
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.net.Uri
 import android.os.SystemClock
 import android.webkit.WebView
 import android.widget.FrameLayout
@@ -50,7 +49,7 @@ class OfflinePlaybackTest {
             instrumentation.context.assets.open("loop.mp4").use { input ->
                 video.outputStream().use { input.copyTo(it) }
             }
-            imported = store.import(Uri.fromFile(video))
+            imported = video.inputStream().use { store.importUpload(it, video.length()) }
             val bitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
             try {
                 bitmap.eraseColor(android.graphics.Color.BLUE)
@@ -58,13 +57,10 @@ class OfflinePlaybackTest {
             } finally {
                 bitmap.recycle()
             }
-            importedImage = store.import(Uri.fromFile(image))
+            importedImage = image.inputStream().use { store.importUpload(it, image.length()) }
             preferences.edit().putString("items", "[]").commit()
-            fun program(items: List<PlaylistItem>) {
-                repository.saveProgram(Program(repository.program().getLong("revision"), "test",
-                    listOf(Playlist("test", "Playback verification", items))).json(), true)
-            }
-            program(listOf(PlaylistItem(imported.file.name, 3)))
+            fun program(items: List<Pair<String, Int>>) = repository.setTestPlan(items)
+            program(listOf(Pair(imported.file.name, 3)))
             val launched = ActivityScenario.launch<OfflinePlayerActivity>(Intent(context, OfflinePlayerActivity::class.java))
             scenario = launched
             val loops = AtomicInteger()
@@ -104,7 +100,7 @@ class OfflinePlaybackTest {
                 }
                 beginning
             }
-            program(listOf(PlaylistItem(videoId, 3), PlaylistItem(imageId, 1)))
+            program(listOf(Pair(videoId, 3), Pair(imageId, 1)))
             SystemClock.sleep(1200)
             launched.onActivity {
                 val player = it.findViewById<PlayerView>(R.id.offline_player).player!!
@@ -146,7 +142,7 @@ class OfflinePlaybackTest {
             val clock = repository.addClock(org.json.JSONObject().put("title", "Hodiny · Donovaly").put("seconds", 2))
             val clockId = clock.getString("id")
             val sequence = listOf(videoId, clockId, imageId)
-            program(listOf(PlaylistItem(videoId, 3), PlaylistItem(clockId, 2), PlaylistItem(imageId, 1)))
+            program(listOf(Pair(videoId, 3), Pair(clockId, 2), Pair(imageId, 1)))
             waitUntil { isClock(launched) }
             launched.onActivity { assertEquals(clockId, it.findViewById<PlayerView>(R.id.offline_player).player!!.currentMediaItem!!.mediaId) }
             assertTrue("Clock can be paused", PlaybackControl.execute("pause"))
@@ -172,7 +168,7 @@ class OfflinePlaybackTest {
             assertTrue(PlaybackControl.execute("next"))
             launched.onActivity { assertEquals(imageId, it.findViewById<PlayerView>(R.id.offline_player).player!!.currentMediaItem!!.mediaId) }
             assertFalse(isClock(launched))
-            program(listOf(PlaylistItem(clockId, 2)))
+            program(listOf(Pair(clockId, 2)))
             waitUntil { isClock(launched) }
             waitUntil(6000) { var count = 0; launched.onActivity { count = it.findViewById<PlayerView>(R.id.offline_player).player!!.mediaItemCount }; count == 1 }
             SystemClock.sleep(4500)

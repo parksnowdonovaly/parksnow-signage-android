@@ -1,11 +1,8 @@
 package sk.parksnow.signage.media
 
-import android.content.ContentResolver
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
-import android.net.Uri
-import android.provider.OpenableColumns
 import java.io.EOFException
 import java.io.File
 import java.io.InputStream
@@ -28,58 +25,36 @@ internal class LocalMediaStore(context: Context) {
     val previews = MediaPreviews(context)
     private val directory = File(context.noBackupFilesDir, "media")
     private val appContext = context.applicationContext
-    private val resolver = context.contentResolver
     private val deviceSettings = sk.parksnow.signage.settings.DeviceSettings(context)
 
     suspend fun list(): List<LocalMedia> = withContext(Dispatchers.IO) { readMedia() }
 
     fun listNow(): List<LocalMedia> = readMedia()
 
-    suspend fun inboxFiles(): List<Uri> = withContext(Dispatchers.IO) {
-        appContext.getExternalFilesDir("inbox")?.listFiles().orEmpty()
-            .filter { it.isFile && !it.isHidden && it.extension.lowercase(Locale.ROOT) in INBOX_EXTENSIONS }
-            .sortedBy { it.name }
-            .map(Uri::fromFile)
-    }
-
-    suspend fun import(uri: Uri): LocalMedia = withContext(Dispatchers.IO) {
-        val size = sourceSize(uri)
-        val input = resolver.openInputStream(uri) ?: throw IOException("Media stream unavailable")
-        input.use { importStream(it, size, bounded = false) }
-    }
-
-    suspend fun importUpload(input: InputStream, length: Long): LocalMedia =
-        importStream(input, length, bounded = true)
-
-    private suspend fun importStream(
-        input: InputStream,
-        knownSize: Long?,
-        bounded: Boolean,
-    ): LocalMedia = withContext(Dispatchers.IO) {
-        val exactLength = if (bounded) checkNotNull(knownSize) else null
+    suspend fun importUpload(input: InputStream, length: Long): LocalMedia = withContext(Dispatchers.IO) {
+        require(length > 0)
         importLock.withLock {
             if (!directory.mkdirs() && !directory.isDirectory) throw IOException("Media directory unavailable")
             removeTemporaryFiles()
             val media = readMedia()
             val used = media.sumOf { it.file.length() }
-            checkCapacity(knownSize ?: 1L, used)
+            checkCapacity(length, used)
 
             val temporary = File.createTempFile("import-", ".part", directory)
             try {
                 var written = 0L
                 FileOutputStream(temporary).use { output ->
                     val buffer = ByteArray(256 * 1024)
-                    while (exactLength == null || written < exactLength) {
+                    while (written < length) {
                         ensureActive()
-                        val size = exactLength?.let { minOf(buffer.size.toLong(), it - written).toInt() }
-                            ?: buffer.size
+                        val size = minOf(buffer.size.toLong(), length - written).toInt()
                         val count = input.read(buffer, 0, size)
                         if (count < 0) break
                         checkCapacity(count.toLong(), used + written)
                         output.write(buffer, 0, count)
                         written += count
                     }
-                    if (written == 0L || (knownSize != null && knownSize != written)) {
+                    if (written != length) {
                         throw EOFException("Empty or incomplete media")
                     }
                     output.fd.sync()
@@ -136,15 +111,6 @@ internal class LocalMediaStore(context: Context) {
                 ?.let { LocalMedia(file, it.mimeType) }
         }
 
-    private fun sourceSize(uri: Uri): Long? {
-        if (uri.scheme == ContentResolver.SCHEME_FILE) return uri.path?.let { File(it).length() }
-        return resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
-            val column = cursor.getColumnIndex(OpenableColumns.SIZE)
-            if (column < 0 || !cursor.moveToFirst() || cursor.isNull(column)) null
-            else cursor.getLong(column).takeIf { it >= 0L }
-        }
-    }
-
     private fun checkCapacity(incoming: Long, alreadyUsed: Long) {
         val settings = deviceSettings
         if (incoming > settings.mediaLimitBytes - alreadyUsed || incoming > directory.usableSpace - settings.reserveBytes) {
@@ -188,7 +154,6 @@ internal class LocalMediaStore(context: Context) {
     companion object {
         private val importLock = Mutex()
         private val MEDIA_NAME = Regex("[0-9]{13}-[0-9a-f-]{36}\\.(mp4|jpg|png|webp)")
-        private val INBOX_EXTENSIONS = setOf("mp4", "jpg", "jpeg", "png", "webp")
         private const val MAX_IMAGE_BYTES = 32L * 1024 * 1024
         private const val MAX_IMAGE_PIXELS = 12_000_000L
     }

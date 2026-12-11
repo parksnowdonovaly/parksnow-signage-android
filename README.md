@@ -17,9 +17,9 @@ Debug APK sa vytvorí v `app/build/outputs/apk/debug/app-debug.apk`. Minimálne 
 
 ## Vývoj
 
-1. **Android TV a prepínanie** — spustenie z TV launchera, ručné odovzdanie obrazovky a debug skúška obmedzení Androidu. [Testovací postup](docs/switch-probe.md)
+1. **Android TV a prepínanie** — spustenie z TV launchera a ručné odovzdanie obrazovky. [Philips integrácia](docs/philips-sicp.md)
 2. **Lokálny server** — služba a autentifikované čítanie stavu. [Použitie a dokumentácia REST API](docs/local-api.md)
-3. **Prehrávač a úložisko** — Media3, lokálny import a celoobrazovková slučka. [Použitie prehrávača](docs/offline-playback.md)
+3. **Prehrávač a úložisko** — Media3, webové nahrávanie do lokálneho úložiska a celoobrazovková slučka. [Použitie prehrávača](docs/offline-playback.md)
 4. **Webová administrácia** — responzívny prehľad lokálneho stavu s prihlásením, slovenčinou, angličtinou a voľbou vzhľadu. [Použitie](docs/local-api.md)
 5. **Priamy plán médií a harmonogramy** — webový import, knižnica, zmena poradia a plánovanie obsahu. [Použitie a API](docs/media-program.md)
 6. **Prístupy** — lokálne HTTPS, jednorazové nastavenie, účty Admin a Editor, relácie a obmedzenie pokusov. [Nastavenie a API](docs/local-api.md)
@@ -28,7 +28,7 @@ Debug APK sa vytvorí v `app/build/outputs/apk/debug/app-debug.apk`. Minimálne 
 9. **Aktualizácie** — GitHub Releases Stable/Beta, overenie integrity a podpisu APK, konfigurácia zdroja a systémové potvrdenie. [Aktualizácie a obnova](docs/maintenance.md)
 10. **Diagnostika** — stav pamäte, úložiska a prehrávača, export a rotácia logov; [živé meranie dekodérov/snímok a obnova zaseknutého videa](docs/playback-health.md). [Diagnostika](docs/maintenance.md). Dlhodobá skúška na Philipse ešte zostáva.
 
-Architektúra počíta s oddelením Android prehrávača, úložiska a plánovania od HTTP adaptéra a webového rozhrania. Ovládanie obrazovky a aktualizácie majú samostatné adaptéry. V prvej etape je ovládanie popredia izolované v debug source sete. Lokálnu službu a rozhranie HTTP obsahuje balík `server`. Prehrávanie a lokálny import sú oddelené v balíkoch `player` a `media`. Webová administrácia je zabalená v `app/src/main/assets/admin`. Konfigurácia sa ukladá lokálne cez AtomicFile a SharedPreferences. Obnova používa transakčný žurnál; zariadenie nepotrebuje databázový server. [Stav pôvodného zadania](docs/feature-status.md).
+Architektúra počíta s oddelením Android prehrávača, úložiska a plánovania od HTTP adaptéra a webového rozhrania. Ovládanie obrazovky a aktualizácie majú samostatné adaptéry. Lokálnu službu a rozhranie HTTP obsahuje balík `server`. Prehrávanie a lokálne úložisko sú oddelené v balíkoch `player` a `media`. Webová administrácia je zabalená v `app/src/main/assets/admin`. Konfigurácia sa ukladá lokálne cez AtomicFile a SharedPreferences. Obnova používa transakčný žurnál; zariadenie nepotrebuje databázový server. [Stav pôvodného zadania](docs/feature-status.md).
 
 [Nastavenia zariadenia, ovládanie a hodiny](docs/device-and-playback.md)
 

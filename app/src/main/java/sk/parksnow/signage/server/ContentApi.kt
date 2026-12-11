@@ -15,10 +15,7 @@ import java.util.concurrent.Semaphore
 import kotlinx.coroutines.runBlocking
 import org.json.JSONException
 import org.json.JSONObject
-import sk.parksnow.signage.auth.Role
 import sk.parksnow.signage.content.ContentRepository
-import sk.parksnow.signage.content.ScheduleForbidden
-import sk.parksnow.signage.content.MediaInUse
 import sk.parksnow.signage.content.MediaSettings
 import sk.parksnow.signage.content.ProgramConflict
 import sk.parksnow.signage.content.title
@@ -30,7 +27,7 @@ import sk.parksnow.signage.media.MediaCapacityException
 internal class ContentApi(private val repository: ContentRepository, private val storage: LocalMediaStore) {
     private val uploadSlots = Semaphore(1)
 
-    fun serve(request: IHTTPSession, role: Role): Response? = try {
+    fun serve(request: IHTTPSession): Response? = try {
         when (request.uri) {
             "/api/v1/media" -> when (request.method) {
                 Method.GET -> json(Status.OK, JSONObject().put("media", repository.media()))
@@ -41,8 +38,7 @@ internal class ContentApi(private val repository: ContentRepository, private val
             "/api/v1/media/order" -> if (request.method == Method.PUT) json(Status.OK, repository.order(body(request))) else methods("PUT")
             "/api/v1/program" -> when (request.method) {
                 Method.GET -> json(Status.OK, repository.program())
-                Method.PUT -> json(Status.OK, repository.saveProgram(body(request), canEditSchedule = role == Role.ADMIN))
-                else -> methods("GET, PUT")
+                else -> methods("GET")
             }
             else -> mediaRoute(request)
         }
@@ -54,12 +50,10 @@ internal class ContentApi(private val repository: ContentRepository, private val
         problem(Status.PAYLOAD_TOO_LARGE, "storage_limit")
     } catch (_: InvalidMediaException) {
         problem(Status.UNSUPPORTED_MEDIA_TYPE, "invalid_media")
-    } catch (_: ScheduleForbidden) {
-        problem(Status.FORBIDDEN, "forbidden")
+
     } catch (_: ProgramConflict) {
         problem(Status.CONFLICT, "program_changed")
-    } catch (_: MediaInUse) {
-        problem(Status.CONFLICT, "media_in_use")
+
     } catch (_: FileNotFoundException) {
         problem(Status.NOT_FOUND, "not_found")
     } catch (_: EOFException) {

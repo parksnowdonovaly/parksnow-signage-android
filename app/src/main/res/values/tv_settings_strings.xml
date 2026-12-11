@@ -2,8 +2,6 @@
 <resources>
   <string name="tv_overview">Overview</string>
   <string name="tv_overview_help">Device status and access to content management.</string>
-  <string name="tv_playback">Playback</string>
-  <string name="tv_playback_help">Local media, images and clock.</string>
   <string name="tv_server">Web administration</string>
   <string name="tv_server_help">Connection, initial setup and certificate.</string>
   <string name="tv_startup">Automatic startup</string>

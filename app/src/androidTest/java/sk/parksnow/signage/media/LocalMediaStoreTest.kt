@@ -1,7 +1,6 @@
 package sk.parksnow.signage.media
 
 import android.graphics.Bitmap
-import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -34,14 +33,14 @@ class LocalMediaStoreTest {
             }
             invalid.writeText("This is not a video")
 
-            val saved = store.import(Uri.fromFile(image))
+            val saved = image.inputStream().use { store.importUpload(it, image.length()) }
             imported = saved
             assertEquals("image/png", saved.mimeType)
             assertArrayEquals(image.readBytes(), saved.file.readBytes())
             assertEquals(before + saved, store.list())
 
             try {
-                store.import(Uri.fromFile(invalid))
+                invalid.inputStream().use { store.importUpload(it, invalid.length()) }
                 fail("Invalid file was imported")
             } catch (_: InvalidMediaException) {
                 assertEquals(before + saved, store.list())

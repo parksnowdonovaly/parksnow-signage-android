@@ -3,7 +3,6 @@ package sk.parksnow.signage.player
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.net.Uri
 import android.os.SystemClock
 import android.widget.FrameLayout
 import androidx.media3.common.MediaItem
@@ -88,19 +87,17 @@ class OverlayPlaybackTest {
             notices.edit().putString("items", "[]").commit()
             val source = File(context.cacheDir, "overlay-test.mp4").also(files::add)
             instrumentation.context.assets.open("loop.mp4").use { input -> source.outputStream().use { input.copyTo(it) } }
-            val video = store.import(Uri.fromFile(source)).also { files.add(it.file) }
+            val video = source.inputStream().use { store.importUpload(it, source.length()) }.also { files.add(it.file) }
             val image = File(context.cacheDir, "overlay-test.png").also(files::add)
             Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply {
                 eraseColor(android.graphics.Color.WHITE)
                 image.outputStream().use { compress(Bitmap.CompressFormat.PNG, 100, it) }
                 recycle()
             }
-            val still = store.import(Uri.fromFile(image)).also { files.add(it.file) }
+            val still = image.inputStream().use { store.importUpload(it, image.length()) }.also { files.add(it.file) }
             val clock = repository.addClock(JSONObject().put("title", "Test clock").put("seconds", 2))
             val order = listOf(video.file.name, clock.getString("id"), still.file.name)
-            repository.saveProgram(Program(repository.program().getLong("revision"), "overlay-test", listOf(
-                Playlist("overlay-test", "Overlay test", listOf(PlaylistItem(order[0], 3), PlaylistItem(order[1], 2), PlaylistItem(order[2], 1)))
-            )).json(), true)
+            repository.setTestPlan(listOf(order[0] to 3, order[1] to 2, order[2] to 1))
             shell("am force-stop sk.parksnow.signage.overlayfixture")
             shell("am start -W -n sk.parksnow.signage.overlayfixture/.MainActivity")
             val pid = shell("pidof sk.parksnow.signage.overlayfixture").trim()

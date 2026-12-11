@@ -1,4 +1,3 @@
-import { mountRotation } from '/assets/rotation.js';
 import { mountDeviceSettings, deviceMetrics, playbackButtons } from '/assets/device.js';
 import { maintenanceText, mountMaintenance } from '/assets/maintenance.js';
 
@@ -54,9 +53,8 @@ let errorKey;
 let snapshot;
 let checkedAt;
 const t = key => messages[language][key] ?? contentText(language, key) ?? accountText(language, key) ?? displayText(language, key) ?? maintenanceText(language, key);
-const rotation = mountRotation(element('rotation-settings'), { request, language: () => language });
 const deviceSettings = mountDeviceSettings(element('device-settings'), { request, language: () => language });
-const contentTabs = new Set(['media', 'playlists', 'schedule']);
+const contentTabs = new Set(['media']);
 const content = mountContent(element('content-view'), { request, uploadRequest, language: () => language });
 
 const accounts = mountAccounts(element('account-connection'), element('users-view'), {
@@ -235,12 +233,13 @@ function applyTheme(theme) {
 }
 
 function updateNavigation() {
-  const view = user ? (location.hash.slice(1) || 'media') : 'connection';
+  const route = location.hash.slice(1);
+  const view = user ? (['playlists', 'schedule'].includes(route) ? 'media' : route || 'media') : 'connection';
   document.body.classList.toggle('signed-out', !user);
   element('admin-navigation').hidden = !user;
   element('connection-title').textContent = t(user ? 'connection' : 'signInTitle');
   const admin = user?.role === 'ADMIN';
-  const canOpen = !['schedule', 'users', 'display', 'updates', 'backup', 'diagnostics'].includes(view) || admin;
+  const canOpen = !['users', 'display', 'updates', 'backup', 'diagnostics'].includes(view) || admin;
   const maintenanceOpen = canOpen && ['updates', 'backup', 'diagnostics'].includes(view);
   element('maintenance-view').hidden = !maintenanceOpen;
   maintenance.show(maintenanceOpen ? view : '', admin);
@@ -260,12 +259,10 @@ function updateNavigation() {
   element('content-view').hidden = !expanded;
   element('users-view').hidden = !users;
   for (const link of document.querySelectorAll('[data-admin]')) link.hidden = !admin;
-  content.show(expanded ? view : '', Boolean(user), admin);
+  content.show(expanded ? view : '', Boolean(user));
   accounts.show(users ? view : '', user);
   element('display-view').hidden = !displayOpen;
   display.show(displayOpen, admin);
-  element('rotation-settings').hidden = !displayOpen;
-  rotation.show(displayOpen && admin);
   for (const link of document.querySelectorAll('.nav-link')) {
     if (link.hash === section) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');

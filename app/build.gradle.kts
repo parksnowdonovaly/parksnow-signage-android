@@ -47,7 +47,6 @@ android {
             }
         }
     }
-    sourceSets.getByName("verification").kotlin.srcDir("src/release/java")
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11

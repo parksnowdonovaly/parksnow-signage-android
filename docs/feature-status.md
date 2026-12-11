@@ -12,13 +12,28 @@
 | Zariadenie | Názov, port po reštarte, boot, zvuk, limity, rezerva, stav RAM/úložiska/IP/rozlíšenia; priame ovládanie aktívneho prehrávača | Žiadne root, Device Owner, zmeny launcheru či konfigurácie QEX |
 | Philips | Model/power/source GET; jednorazovo schválený Custom; zdokumentovaný power on/off s vlastným lokálnym povolením | Test firmvéru; návrat QEX→ParkSnow je zatiaľ používateľská akcia cez notifikáciu |
 | Prekrytie | Voliteľné nepretržité okno nad inou aplikáciou; spoločný prehrávač, web Admin štart/stop, lokálne vypnutie; bez SICP a časového limitu | Experimentálne; Artemis, 4K súbeh, zvuk a výkazy QEX až na reálnom Philipse. [Dokumentácia](overlay-playback.md) |
-| Podiel reklamného času | Uloženie percent, cyklu, dní/času a deterministický výpočet slotov; vynútené vypnutie | Automatické vykonávanie, spoľahlivý obojsmerný prechod, manuálny override a meranie skutočne viditeľného QEX vyžadujú podporované a overené rozhranie. Plán sa nevykazuje ako odvysielaná reklama |
+| Podiel reklamného času | Odstránený podľa rozhodnutia používateľa | Nastavenia, výpočet slotov a API sa nepoužívajú |
 | Aktualizácie | GitHub Stable/Beta, streamované APK, digest a kryptografický podpis, kontrola balíka/verzie, lokálne systémové potvrdenie, záloha a obnoviteľný stav | Repozitár a distribučný podpisový kľúč zatiaľ nie sú nastavené. Úspešná systémová inštalácia sa musí potvrdiť; emulátor predtým zobrazil potvrdenie, ale Play Protect inštaláciu odmietol |
 | Obnova a diagnostika | Šifrovaný export/restore, migrácia starších konfiguračných polí, transakčný žurnál, technický export, sieťový stav, deklarované aj aktívne dekodéry, počítadlá snímok, prehliadač logov a bezpečné čistenie nedokončených uploadov | Automatický downgrade APK sa nesľubuje; samostatná aktualizácia web assets je zatiaľ architektonicky oddelená budúca funkcia |
 
-Stav viditeľnosti Android aktivity nie je dôkazom fyzicky zobrazeného zdroja na profesionálnom paneli. Aplikácia nevytvára vymyslené výkazy QEX. Automatické striedanie nemožno aktivovať ani priamou API požiadavkou. Žiadny výsledok emulátora nepotvrdzuje vlastnosti Philipsu.
+Stav viditeľnosti Android aktivity nie je dôkazom fyzicky zobrazeného zdroja na profesionálnom paneli. Aplikácia nevytvára vymyslené výkazy QEX. Automatické striedanie bolo odstránené; pôvodné API vracia 404. Žiadny výsledok emulátora nepotvrdzuje vlastnosti Philipsu.
 
-## Overenie tejto etapy
+## Zjednodušenie pred nasadením – 11. december 2026
+
+Podľa rozhodnutia používateľa boli odstránené automatické striedanie ParkSnow/QEX (vrátane API), samostatné playlisty, lokálny import súborov/Inbox na TV a debug časovač/receiver prepínania. Médiá, hodiny a oznamy zostávajú v spoločnom pláne; časová platnosť jednotlivých médií zostáva funkčná. TV nastavenia naďalej vyžadujú Admin prihlásenie.
+
+Staré playlisty sa jednorazovo migrujú a archivujú; programy s globálnymi harmonogramami vyžadujú kontrolu a opätovnú aktiváciu položiek, aby sa nerozšíril povolený reklamný čas. Staršie zálohy sa migrujú a odstránené nastavenia striedania sa ignorujú. Bežné čítanie plánu už playlisty nevyhodnocuje.
+
+Overenie finálnej verzie:
+
+- Debug aj release build a lint prešli, 30 jednotkových testov bez chyby.
+- 30 instrumentačných testov prešlo na TV ARM64 emulátore API 36; jeden samostatný test podpisovania APK bol preskočený bez fixtures. Sada zahŕňa migrácie, šifrovanú obnovu, TV prihlásenie, zmiešanú slučku, prekrytie, obnovu zaseknutého prehrávača, cache náhľadov a úložisko. Prvý beh prerušil súbeh inštalácií; opakovaný samostatný beh prešiel celý.
+- Chrome nad skutočným HTTPS serverom: prihlásenie, upload súboru, pridanie hodín, zmena spoločného poradia, uloženie/obnovenie časovej platnosti, desktop/mobil, SK/EN a autorský text; bez JavaScript chýb.
+- API: neautorizovaný program 401; Admin aj Editor dostanú revíziu priameho plánu, pôvodný PUT programu 405, odstránené striedanie 404. Odstránený JavaScript sa už neservuje.
+- Bežný debug build bol aktualizovaný cez `adb install -r`; zhodu APK overil SHA-256. Účty, mediálne súbory, ich metadáta/poradie/platnosť a nastavenia štartu ostali zachované. HTTPS server sa spustil automaticky, nové prvotné nastavenie sa nevyžaduje. Fyzický Philips sa v tejto etape netestoval.
+- Rozlíšenie videí ani prednačítavanie sa touto zmenou neznižujú. Odstránenie neaktívnych funkcií zjednodušuje aplikáciu; veľká úspora CPU/RAM sa bez merania na Philipse netvrdí. Najväčším rizikom záťaže zostáva súbeh videa ParkSnow a iného prehrávača.
+
+## Historické overenie pred zjednodušením
 
 - Debug aj release APK sa zostavili; Android lint prešiel.
 - 30 jednotkových testov: intervaly, rotácia oznamov, SICP TCP simulácia vrátane napájania, časový podiel a rozsahy sťahovania.

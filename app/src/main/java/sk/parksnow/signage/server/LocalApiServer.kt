@@ -49,7 +49,7 @@ internal class LocalApiServer(
         maintenance?.serve(session, account)?.let { return it }
         display?.serve(session, account)?.let { return it }
         notices?.serve(session)?.let { return it }
-        contentApi?.serve(session, account.role)?.let { return it }
+        contentApi?.serve(session)?.let { return it }
         if (session.uri !in routes) {
             return json(Response.Status.NOT_FOUND, """{"error":"not_found"}""")
         }

@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
@@ -123,7 +122,7 @@ class MediaPreviewsTest {
             source.outputStream().use { compress(Bitmap.CompressFormat.PNG, 100, it) }; recycle()
         }
         val storage = LocalMediaStore(context)
-        val saved = runBlocking { storage.import(Uri.fromFile(source)) }
+        val saved = runBlocking { source.inputStream().use { storage.importUpload(it, source.length()) } }
         val server = LocalApiServer(0, { request -> when (request.headers["authorization"]) {
             "Bearer editor-test" -> Account("editor", Role.EDITOR)
             "Bearer admin-test" -> Account("admin", Role.ADMIN)

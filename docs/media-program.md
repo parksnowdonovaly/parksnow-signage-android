@@ -4,13 +4,13 @@ Používateľská administrácia používa priamy **Plán prehrávania**, bez sa
 
 Poradie zmeníte presunutím riadka alebo šípkami. Uloží sa atomicky; súbežné zmeny poradia chránia revízie. Pri úprave média nastavíte dĺžku obrázka alebo hodín (1–300 sekúnd), dni týždňa, denný interval a dátumy platnosti. Prázdne obidva časy znamenajú celý deň. Začiatok je zahrnutý, koniec vylúčený. Nočný interval sa viaže na deň aj dátum začiatku; napríklad pondelok 22:00–02:00 zahŕňa utorok 01:00. Časové pásmo je uvedené v prehľade zariadenia.
 
-Videá sa dohrávajú a nový výber sa použije na hranici položiek. Časy teda riadia zaradenie média, nie tvrdé odstrihnutie už prehrávaného videa. Ak nie je dostupné žiadne médium, zobrazia sa lokálne hodiny. Existujúce staršie programy s playlistmi zostávajú podporované kvôli zachovaniu konfigurácie; ich poradie sa spravuje cez pôvodné programové API. Priamy editor poradia ich neprepíše.
+Videá sa dohrávajú a nový výber sa použije na hranici položiek. Časy teda riadia zaradenie média, nie tvrdé odstrihnutie už prehrávaného videa. Ak nie je dostupné žiadne médium, zobrazia sa lokálne hodiny. Staré playlisty sa jednorazovo prevedú na priamy plán. Záložný playlist určí poradie a trvanie; ostatné položky sa zachovajú vypnuté. Ak starý program používal globálne harmonogramy, prevedené položky zostanú vypnuté a web upozorní na kontrolu platnosti pred ručnou aktiváciou. Pôvodný program zostane v konfigurácii ako neaktívny `legacyProgram` archív. Samostatný editor ani vykonávanie playlistov už neexistujú.
 
 Metadáta rozlíšenia a dĺžky sa načítavajú bez dekódovania celého videa. Malá disková cache sa dá znovu vytvoriť. Sťahovanie z TV sa streamuje; pri veľkých súboroch web využíva ukladanie do súboru v Chrome/Edge. Prehliadače bez tohto rozhrania majú webový limit stiahnutia 128 MiB, aby nevytvárali veľké objekty v pamäti.
 
 ## API
 
-Každá trasa vyžaduje HTTPS a reláciu Admin alebo Editor. Zmena starších globálnych harmonogramov cez `/program` je len pre Admina.
+Každá trasa vyžaduje HTTPS a reláciu Admin alebo Editor.
 
 | Metóda a cesta | Účel |
 | --- | --- |
@@ -18,14 +18,14 @@ Každá trasa vyžaduje HTTPS a reláciu Admin alebo Editor. Zmena starších gl
 | `POST /api/v1/media` | Surové telo súboru s `Content-Length` a percentovo kódovaným názvom v `X-Media-Name` |
 | `POST /api/v1/media/clock` | JSON `title`, `seconds` (celé číslo 1–300); vráti bežnú položku s `kind: "clock"`, ID `clock-UUID` a nulovou veľkosťou |
 | `PUT /api/v1/media/{id}` | `title`, `enabled`, `from`, `until`, voliteľné `seconds`, `days`, `start`, `end`; poradie sa týmto nemení |
-| `DELETE /api/v1/media/{id}` | Vymazanie; médiá referencované starším playlistom sa odmietnu |
+| `DELETE /api/v1/media/{id}` | Vymazanie súboru alebo hodín aj s metadátami |
 | `GET /api/v1/media/{id}/preview` | JPEG náhľad a hlavičky rozmerov/dĺžky |
 | `GET /api/v1/media/{id}/file` | Originál streamovaný zo súboru; podporuje jeden HTTP rozsah bajtov, 206/416 |
 | `PUT /api/v1/media/order` | `revision` z GET programu a pole `ids` všetkých médií bez duplicít |
-| `GET /api/v1/program` | Revízia a spätne kompatibilný programový model |
-| `PUT /api/v1/program` | Atomická zmena pôvodného modelu s kontrolou revízie |
+| `GET /api/v1/program` | Revízia priameho poradia a `legacyScheduleReview` upozornenie pri migrácii |
+`PUT /api/v1/program` bol odstránený a vracia 405. Nastavenia jednotlivých položiek a poradie sa menia cez `/media`.
 
-Dni sú pondelok 1 až nedeľa 7. Dátumy `YYYY-MM-DD` alebo prázdny reťazec. `seconds:null` znamená predvolenú dĺžku z nastavení. `409 program_changed` vyžaduje opätovné načítanie, `409 media_in_use` odobratie referencie pred zmazaním. Limity a rezervu úložiska nastaví Admin v [nastaveniach zariadenia](device-and-playback.md). Neúplný upload sa nezverejní a `.part` súbor sa odstráni.
+Dni sú pondelok 1 až nedeľa 7. Dátumy `YYYY-MM-DD` alebo prázdny reťazec. `seconds:null` znamená predvolenú dĺžku z nastavení. `409 program_changed` vyžaduje opätovné načítanie. Limity a rezervu úložiska nastaví Admin v [nastaveniach zariadenia](device-and-playback.md). Neúplný upload sa nezverejní a `.part` súbor sa odstráni.
 
 Hodiny nemajú mediálny súbor: `/preview` a `/file` vracajú 404; živý náhľad používa zabalenú stránku `/clock/index.html`. API metadata sú chránené reláciou aj pre hodiny. Záloha konfigurácie obsahuje ich poradie, trvanie a časové pravidlá. Najviac 100 položiek hodín na zariadenie.
 

@@ -72,7 +72,6 @@ class MainActivity : ComponentActivity() {
                         onStartServer = { startAutomatically() },
                     ) {
                         TvSettingsScreen(
-                            lifecycle = lifecycle,
                             language = getSharedPreferences("appearance", MODE_PRIVATE).getString("language", "sk") ?: "sk",
                             onLanguage = { language ->
                                 getSharedPreferences("appearance", MODE_PRIVATE).edit().putString("language", language).apply()

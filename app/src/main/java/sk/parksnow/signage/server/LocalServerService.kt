@@ -119,7 +119,6 @@ class LocalServerService : Service() {
             "/notices/notice.css" to AdminAsset("text/css", assets.open("notices/notice.css").use { it.readBytes() }),
             "/assets/announcements.js" to readAdminAsset("announcements.js", "text/javascript"),
             "/assets/admin.js" to readAdminAsset("admin.js", "text/javascript"),
-            "/assets/rotation.js" to readAdminAsset("rotation.js", "text/javascript"),
             "/assets/add-content.js" to readAdminAsset("add-content.js", "text/javascript"),
             "/assets/device.js" to readAdminAsset("device.js", "text/javascript"),
             "/assets/maintenance.js" to readAdminAsset("maintenance.js", "text/javascript"),

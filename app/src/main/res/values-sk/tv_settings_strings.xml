@@ -2,8 +2,6 @@
 <resources>
   <string name="tv_overview">Prehľad</string>
   <string name="tv_overview_help">Stav zariadenia a prístup k správe obsahu.</string>
-  <string name="tv_playback">Prehrávanie</string>
-  <string name="tv_playback_help">Lokálne médiá, obrázky a hodiny.</string>
   <string name="tv_server">Webová administrácia</string>
   <string name="tv_server_help">Pripojenie, prvotné nastavenie a certifikát.</string>
   <string name="tv_startup">Automatický štart</string>

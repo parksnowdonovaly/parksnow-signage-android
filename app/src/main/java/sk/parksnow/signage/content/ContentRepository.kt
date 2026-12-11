@@ -17,9 +17,7 @@ import sk.parksnow.signage.media.LocalMedia
 import sk.parksnow.signage.media.LocalMediaStore
 
 internal data class PlaybackEntry(val media: LocalMedia, val seconds: Int)
-internal class ScheduleForbidden : IllegalStateException()
 internal class ProgramConflict : IllegalStateException()
-internal class MediaInUse : IllegalStateException()
 
 internal class ContentRepository(context: Context) {
     private val catalog = AtomicFile(File(context.noBackupFilesDir, "program.json"))
@@ -41,16 +39,9 @@ internal class ContentRepository(context: Context) {
     suspend fun playback(now: ZonedDateTime, legacySeconds: Int): List<PlaybackEntry> = withContext(Dispatchers.IO) {
         val state = snapshot()
         val files = entries(state).associateBy { it.file.name }
-        val active = state.program.active(now)
-        val items = when {
-            active != null -> active.items
-            state.program.playlists.isEmpty() -> files.keys.sortedBy { state.media[it]?.order ?: 10000 }.map { PlaylistItem(it, state.media[it]?.seconds ?: legacySeconds) }
-            else -> emptyList()
-        }
-        items.mapNotNull { item ->
-            val file = files[item.mediaId] ?: return@mapNotNull null
-            val settings = state.media[item.mediaId] ?: MediaSettings()
-            if (settings.permits(now)) PlaybackEntry(file, item.seconds) else null
+        files.keys.sortedBy { state.media[it]?.order ?: 10000 }.mapNotNull { id ->
+            val settings = state.media[id] ?: MediaSettings()
+            if (settings.permits(now)) PlaybackEntry(files.getValue(id), settings.seconds ?: legacySeconds) else null
         }
     }
 
@@ -59,8 +50,6 @@ internal class ContentRepository(context: Context) {
     fun order(input: JSONObject): JSONObject = synchronized(catalogLock) {
         val state = read()
         if (input.getLong("revision") != state.program.revision) throw ProgramConflict()
-        // Existing legacy schedules are retained; direct plans use the ordered media catalog.
-        require(state.program.playlists.isEmpty()) { "legacy_program" }
         val rows = input.getJSONArray("ids")
         require(rows.length() <= 10000)
         val ids = (0 until rows.length()).map { rows.getString(it) }
@@ -73,7 +62,8 @@ internal class ContentRepository(context: Context) {
         program()
     }
 
-    fun program(): JSONObject = snapshot().program.json()
+    fun program(): JSONObject = snapshot().let { state -> state.program.json()
+        .put("legacyScheduleReview", (state.legacyProgram?.optJSONArray("schedules")?.length() ?: 0) > 0) }
 
     fun media(): JSONArray = synchronized(catalogLock) {
         val state = read()
@@ -98,18 +88,6 @@ internal class ContentRepository(context: Context) {
         val next = append(state, id, settings)
         write(next)
         mediaJson(LocalMedia(File(id), CLOCK_MIME), next.media[id])
-    }
-
-    fun saveProgram(input: JSONObject, canEditSchedule: Boolean): JSONObject = synchronized(catalogLock) {
-        val state = read()
-        val proposed = Program.read(input)
-        if (proposed.revision != state.program.revision) throw ProgramConflict()
-        if (!canEditSchedule && proposed.schedules != state.program.schedules) throw ScheduleForbidden()
-        val known = entries(state).mapTo(hashSetOf()) { it.file.name }
-        require(proposed.playlists.all { playlist -> playlist.items.all { it.mediaId in known } })
-        val next = proposed.copy(revision = state.program.revision + 1)
-        write(state.copy(program = next))
-        next.json()
     }
 
     fun setMedia(id: String, settings: MediaSettings): JSONObject = synchronized(catalogLock) {
@@ -138,9 +116,6 @@ internal class ContentRepository(context: Context) {
     fun deleteMedia(id: String) = synchronized(catalogLock) {
         val entry = file(id)
         val state = read()
-        if (state.program.playlists.any { playlist -> playlist.items.any { it.mediaId == id } }) {
-            throw MediaInUse()
-        }
         if (entry.isClock) {
             write(state.copy(media = state.media - id))
             return@synchronized
@@ -163,7 +138,7 @@ internal class ContentRepository(context: Context) {
             .put("details", if (entry.isClock) JSONObject() else details.read(entry))
     }
 
-    private data class State(val program: Program = Program(), val media: Map<String, MediaSettings> = emptyMap())
+    private data class State(val program: Program = Program(), val media: Map<String, MediaSettings> = emptyMap(), val legacyProgram: JSONObject? = null)
 
     private fun snapshot() = synchronized(catalogLock) { read() }
 
@@ -175,10 +150,12 @@ internal class ContentRepository(context: Context) {
         }
         return try {
             val data = JSONObject(raw)
+            val migrating = data.getJSONObject("program").has("playlists")
+            if (migrating) CatalogMigration.migrate(data, storage.listNow().map { it.file.name })
             val settings = data.getJSONObject("media")
             State(Program.read(data.getJSONObject("program")), settings.keys().asSequence().associateWith {
                 MediaSettings.read(settings.getJSONObject(it))
-            })
+            }, data.optJSONObject("legacyProgram")).also { if (migrating) write(it) }
         } catch (error: JSONException) {
             throw IOException("Invalid media catalog", error)
         } catch (error: IllegalArgumentException) {
@@ -192,7 +169,7 @@ internal class ContentRepository(context: Context) {
         val settings = JSONObject()
         state.media.forEach { (id, value) -> settings.put(id, value.json()) }
         val bytes = JSONObject().put("program", state.program.json()).put("media", settings)
-            .toString().toByteArray(Charsets.UTF_8)
+            .put("legacyProgram", state.legacyProgram).toString().toByteArray(Charsets.UTF_8)
         val stream = catalog.startWrite()
         try {
             stream.write(bytes)
