@@ -55,3 +55,17 @@ Nastavovací kód prvého webového účtu má teraz šesť náhodných číslic
 Testy: 32 jednotkových testov, release lint, štyri instrumentačné testy (prvotné nastavenie, vedúce nuly/medzery, nesprávny kód, jednorazovosť, expirácia, limit pokusov a regresia zmeny hesla). Kryptografický podpis je zhodný s prvým vydaním.
 
 Reálne overenie 1.0.1 na izolovanom ARM64 TV emulátore: aktualizácia zachovala účet a zamknutý PIN. Čistá inštalácia zobrazila veľký kód v skupinách po troch. Mobilný Chrome overil nesprávny aj správny kód, vytvorenie Admina a následné prihlásenie po obnovení stránky bez požiadavky na kód. Bez JavaScript výnimiek.
+
+## Aktualizácia 1.0.2 (versionCode 4) – overovanie videí
+
+Pri hlásení, že Philips prijíma fotografie, ale odmieta všetky videá, sa našla krehká kontrola `MediaMetadataRetriever`: vyžadovala presné `HAS_VIDEO=yes`, MIME `video/mp4` a kladnú dĺžku. Tieto tri metadáta už nerozhodujú o prijatí videa. Kontrola používa úplnosť top-level MP4 blokov a `MediaExtractor` s prítomnou obrazovou stopou a vzorkou. Neprehráva ani nedekóduje celé video pri nahrávaní a nezaručuje bezchybnosť každej snímky.
+
+Súkromný súbor aplikácia otvára sama a do systémových multimediálnych API posiela deskriptor s explicitným rozsahom. Rovnaký postup používajú údaje o médiu a generovanie náhľadov. Dokumentácia Androidu popisuje [otváranie súboru cez deskriptor v MediaExtractor](https://developer.android.com/reference/android/media/MediaExtractor#setDataSource(java.io.FileDescriptor,long,long)) a [MediaMetadataRetriever](https://developer.android.com/reference/android/media/MediaMetadataRetriever#setDataSource(java.io.FileDescriptor,long,long)).
+
+Zachované sú streamovanie, rezerva úložiska, dočasné `.part` súbory a atomické publikovanie. Neúplný prenos a neúplný MP4 kontajner sa odmietajú. Samotný zvuk má presnú chybu `video_track_missing`; zlyhanie systémového overovania má `video_inspection_failed` a stručný záznam v diagnostike bez názvov súborov alebo citlivých údajov. Táto chyba už netvrdí, že súbor musí byť poškodený.
+
+Testovacie videá HEVC 4K (dve modré snímky) a AAC tón sú generované lokálne cez FFmpeg a sú iba v androidTest assets, nie v distribučnom APK. Ich účel je test formátu a uploadu, nie meranie reálneho 4K výkonu.
+
+Philips ani pôvodné odmietnuté súbory `napoje.mp4` neboli pri vývoji dostupné na diagnostiku. Zmena odstraňuje identifikované problémy kompatibility; vyriešenie konkrétneho hlásenia musí potvrdiť opakované nahratie na fyzickej TV.
+
+Overenie 1.0.2: 34 jednotkových a 9 Android instrumentačných testov bez chyby, release lint prešiel. Na izolovanom ARM64 TV emulátore prešla aktualizácia s uchovaním účtu a PIN-u. Chrome nahral tri videá (H.264 fixture, reálne 4,4 MB H.264 video a 3840 × 2160 HEVC fixture), všetky odpovede boli HTTP 201, bez JS výnimiek. SHA-256 všetkých troch stiahnutých súborov sa zhodoval s originálmi.

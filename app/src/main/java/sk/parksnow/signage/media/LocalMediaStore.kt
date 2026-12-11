@@ -2,7 +2,6 @@ package sk.parksnow.signage.media
 
 import android.content.Context
 import android.graphics.BitmapFactory
-import android.media.MediaMetadataRetriever
 import java.io.EOFException
 import java.io.File
 import java.io.InputStream
@@ -121,27 +120,15 @@ internal class LocalMediaStore(context: Context) {
     private fun inspect(file: File): MediaFormat? {
         val image = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, image)
-        if (image.outMimeType != null) {
+        if (image.outMimeType?.startsWith("image/") == true) {
             if (file.length() > MAX_IMAGE_BYTES || image.outWidth <= 0 || image.outHeight <= 0 ||
                 image.outWidth.toLong() * image.outHeight > MAX_IMAGE_PIXELS
             ) return null
             return MediaFormat.entries.firstOrNull { it.mimeType == image.outMimeType }
         }
 
-        val metadata = MediaMetadataRetriever()
-        return try {
-            metadata.setDataSource(file.path)
-            MediaFormat.MP4.takeIf {
-                metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) == "yes" &&
-                    metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_MIMETYPE) == it.mimeType &&
-                    (metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
-                        ?.toLongOrNull() ?: 0L) > 0L
-            }
-        } catch (_: RuntimeException) {
-            null
-        } finally {
-            metadata.release()
-        }
+        VideoInspection.verify(file)
+        return MediaFormat.MP4
     }
 
     private enum class MediaFormat(val extension: String, val mimeType: String) {

@@ -48,6 +48,8 @@ internal class ContentApi(private val repository: ContentRepository, private val
         problem(Status.TOO_MANY_REQUESTS, "preview_busy")
     } catch (_: MediaCapacityException) {
         problem(Status.PAYLOAD_TOO_LARGE, "storage_limit")
+    } catch (error: sk.parksnow.signage.media.VideoInspectionException) {
+        problem(Status.UNSUPPORTED_MEDIA_TYPE, error.code)
     } catch (_: InvalidMediaException) {
         problem(Status.UNSUPPORTED_MEDIA_TYPE, "invalid_media")
 

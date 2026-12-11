@@ -26,13 +26,14 @@ internal class MediaDetails(context: Context) {
             } else {
                 val metadata = MediaMetadataRetriever()
                 try {
-                    metadata.setDataSource(media.file.path)
+                    metadata.openPrivateFile(media.file)
                     fun value(key: Int) = metadata.extractMetadata(key)?.toLongOrNull() ?: 0L
                     result.put("width", value(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH))
                         .put("height", value(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT))
                         .put("durationMs", value(MediaMetadataRetriever.METADATA_KEY_DURATION))
-                } finally { metadata.release() }
+                } finally { runCatching { metadata.release() } }
             }
+        } catch (_: java.io.IOException) { result.put("unavailable", true)
         } catch (_: RuntimeException) { result.put("unavailable", true) }
         try {
             directory.mkdirs()

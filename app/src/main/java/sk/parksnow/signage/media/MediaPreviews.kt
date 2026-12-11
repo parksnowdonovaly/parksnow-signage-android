@@ -128,14 +128,15 @@ internal class MediaPreviews(
                 if (Build.VERSION.SDK_INT < 27) return null
                 val retriever = MediaMetadataRetriever()
                 try {
-                    retriever.setDataSource(media.file.path)
+                    retriever.openPrivateFile(media.file)
                     width = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
                     height = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
                     duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0
                     if (width <= 0 || height <= 0) return null
                     retriever.getScaledFrameAtTime(-1, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 480, 270) ?: return null
-                } catch (_: RuntimeException) { return null }
-                finally { retriever.release() }
+                } catch (_: IOException) { return null }
+                catch (_: RuntimeException) { return null }
+                finally { runCatching { retriever.release() } }
             }
             return try {
                 ByteArrayOutputStream().use { output ->
