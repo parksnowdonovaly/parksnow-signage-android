@@ -12,6 +12,7 @@ import { mountAnnouncements } from "/assets/announcements.js";
 
 const messages = {
   sk: {
+    authorCredit: 'Systém vytvoril Timotej Kozaňák',
     navAnnouncements: 'Oznamy', navPlayback: 'Plán prehrávania', navDisplays: 'Televízory', navSettings: 'Nastavenia', navSystem: 'O systéme', navAccount: 'Môj účet', navContent: 'Obsah', navManagement: 'Správa', signInTitle: 'Vitajte späť', overview: 'Prehľad', connection: 'Pripojenie', language: 'Jazyk', appearance: 'Vzhľad',
     system: 'Systém', light: 'Svetlý', dark: 'Tmavý', device: 'Lokálne zariadenie',
     summary: 'Aktuálny stav lokálneho servera ParkSnow.', refresh: 'Obnoviť',
@@ -22,6 +23,7 @@ const messages = {
     checked: 'Overené o',
   },
   en: {
+    authorCredit: 'System created by Timotej Kozaňák',
     navAnnouncements: 'Announcements', navPlayback: 'Playback plan', navDisplays: 'Displays', navSettings: 'Settings', navSystem: 'System info', navAccount: 'My account', navContent: 'Content', navManagement: 'Management', signInTitle: 'Welcome back', overview: 'Overview', connection: 'Connection', language: 'Language', appearance: 'Appearance',
     system: 'System', light: 'Light', dark: 'Dark', device: 'Local device',
     summary: 'Current status of the local ParkSnow server.', refresh: 'Refresh',

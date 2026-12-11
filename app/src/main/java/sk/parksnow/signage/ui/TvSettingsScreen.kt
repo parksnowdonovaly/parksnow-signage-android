@@ -17,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
@@ -53,7 +54,7 @@ internal fun TvSettingsScreen(
     val initialFocus = remember { FocusRequester() }
     val state by LocalServerService.state.collectAsState()
     val colors = MaterialTheme.colorScheme
-    Surface(Modifier.fillMaxSize(), color = colors.background) {
+    Surface(Modifier.fillMaxSize().testTag("tv-settings"), color = colors.background) {
         Row(Modifier.fillMaxSize().padding(24.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             Column(
                 Modifier.width(204.dp).fillMaxHeight().focusGroup(),

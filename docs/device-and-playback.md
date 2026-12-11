@@ -37,3 +37,13 @@ Podiel: `enabled:false`, `parksnowPercent` 0–100, `cycleMinutes` 5–1440, `da
 Staré šifrované zálohy doplnia nové nastavenia bezpečnými predvolenými hodnotami. Nové zálohy zahŕňajú aj hodiny a vypnutý plán podielov.
 
 Staré polia `clockEnabled`, `clockSeconds`, `clockEvery` zostávajú iba pre čítanie starých konfigurácií; web ich už neponúka. Na pridávanie hodín používajte `POST /api/v1/media/clock`.
+
+## Ochrana lokálnych nastavení na TV
+
+Po vytvorení prvého účtu sú lokálne nastavenia prístupné len po zadaní mena a hesla existujúceho Admina. Editor ani nesprávne heslo prístup neposkytnú. Používa sa rovnaké hashovanie hesiel ako pre web, výpočet beží mimo UI vlákna a lokálne pokusy sú obmedzené na 8 za 5 minút v rámci procesu. Reštart obrazovky formulára tento limit nevymaže.
+
+Odomknutie sa neukladá. Odchod z Activity, uspatie s pozastavením Activity, opätovné vytvorenie obrazovky a nový požiadavok na nastavenia vyžadujú nové prihlásenie. Zmena jazyka tiež vytvorí novú Activity a uzamkne ju. Počas otvorenej odomknutej obrazovky sa nevyžaduje heslo pre každé jednotlivé tlačidlo.
+
+Pred založením prvého Admina sa zobrazí len úvodný prístup do webu a nastavovací kód; samotné nastavenia nie sú prístupné. Po založení účtu cez web sa TV formulár prepne na prihlásenie. Poškodené úložisko účtov sa nepovažuje za nové zariadenie a nastavenia neodomkne.
+
+Spustenie prehrávania a odchod ostávajú dostupné aj zo zamknutej obrazovky. Automatické prehrávanie a server nevyžadujú interaktívne prihlásenie. Ide o ochranu nastavení ParkSnow, nie uzamknutie celého Androidu alebo zásah do QEX. Núdzové vypnutie prekrytia otvorením lokálnej aplikácie zostáva zachované.

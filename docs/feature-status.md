@@ -1,4 +1,4 @@
-# Stav pôvodného zadania – 10. december 2026
+# Stav pôvodného zadania – 11. december 2026
 
 | Oblasť | Implementované v APK | Čo sa ešte musí overiť alebo dokončiť |
 | --- | --- | --- |
@@ -67,3 +67,11 @@ Stav viditeľnosti Android aktivity nie je dôkazom fyzicky zobrazeného zdroja 
 - Prešlo päť nových instrumentačných testov: skutočné video a obrázok, opätovné použitie po vytvorení novej inštancie, poškodenie/zmena zdroja, oba limity a rezerva, súbežné požiadavky, API autorizácia a odstránenie média aj cache.
 - Debug/release zostavenie a lint prešli. Chrome overil tri načítania náhľadu cez HTTPS pri pokračujúcom vykresľovaní videa, bez zisteného zaseknutia alebo JS chyby.
 - Finálne APK bolo aktualizované v hlavnom balíku emulátora; kontrolný súčet zodpovedá buildu. Médiá, účty a nastavenia zostali zachované; prvotné nastavenie sa znova nevyžaduje.
+
+## Zamknutie TV nastavení a autor – 11. december 2026
+
+- Lokálne nastavenia vyžadujú existujúce meno a heslo Admina. Pred prvým účtom sa zobrazí iba úvodný prístup do webu; poškodené účty nezapnú úvodné nastavenie.
+- Odomknutie je len v pamäti aktuálnej obrazovky. Odchod do pozadia/recreate ho zruší. Overovanie hesla beží mimo UI vlákna, pokusy sú obmedzené; Editor je odmietnutý.
+- Webová pätička na prihlásení aj v administrácii uvádza „Systém vytvoril Timotej Kozaňák“ a zodpovedajúci anglický preklad.
+- Debug/release zostavenie a lint prešli. Dva instrumentačné testy overili prvotné nastavenie bez odkrytia nastavení, Admin/Editor, nesprávne aj zmenené heslo, limit pokusov, poškodené účty a uzamknutie po recreate/pozadí. Chrome overil pätičku pred aj po prihlásení v SK/EN.
+- Aktualizácia bola nainštalovaná do hlavnej aplikácie v emulátore; účet, médiá, plán a nastavenia zostali zachované. Žiadny zásah do fyzického Philipsu alebo QEX.

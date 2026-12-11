@@ -10,6 +10,8 @@ import android.util.Log
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.*
+import sk.parksnow.signage.ui.TvSettingsGate
 import android.content.Context
 import android.content.res.Configuration
 import java.util.Locale
@@ -18,6 +20,8 @@ import sk.parksnow.signage.ui.TvSettingsScreen
 import sk.parksnow.signage.ui.theme.ParkSnowSignageTheme
 
 class MainActivity : ComponentActivity() {
+    private var settingsActive by mutableStateOf(false)
+    private var settingsGeneration by mutableStateOf(0)
     override fun attachBaseContext(base: Context) {
         val language = base.getSharedPreferences("appearance", Context.MODE_PRIVATE).getString("language", "sk") ?: "sk"
         val configuration = Configuration(base.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) }
@@ -52,6 +56,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        settingsGeneration++
         if (!intent.getBooleanExtra(Startup.SHOW_SETTINGS, false)) startAutomatically()
     }
 
@@ -60,16 +65,24 @@ class MainActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContent {
             ParkSnowSignageTheme {
-                TvSettingsScreen(
-                    lifecycle = lifecycle,
-                    language = getSharedPreferences("appearance", MODE_PRIVATE).getString("language", "sk") ?: "sk",
-                    onLanguage = { language ->
-                        getSharedPreferences("appearance", MODE_PRIVATE).edit().putString("language", language).apply()
-                        recreate()
-                    },
-                    onPlay = { startPlaybackAndServer() },
-                    onExit = { moveTaskToBack(true) },
-                )
+                if (settingsActive) key(settingsGeneration) {
+                    TvSettingsGate(
+                        onPlay = { startPlaybackAndServer() },
+                        onExit = { moveTaskToBack(true) },
+                        onStartServer = { startAutomatically() },
+                    ) {
+                        TvSettingsScreen(
+                            lifecycle = lifecycle,
+                            language = getSharedPreferences("appearance", MODE_PRIVATE).getString("language", "sk") ?: "sk",
+                            onLanguage = { language ->
+                                getSharedPreferences("appearance", MODE_PRIVATE).edit().putString("language", language).apply()
+                                recreate()
+                            },
+                            onPlay = { startPlaybackAndServer() },
+                            onExit = { moveTaskToBack(true) },
+                        )
+                    }
+                }
             }
         }
         if (savedInstanceState == null && !intent.getBooleanExtra(Startup.SHOW_SETTINGS, false)) {
@@ -79,11 +92,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        settingsActive = true
         sk.parksnow.signage.player.OverlayPlayback.stop("local_settings")
         Log.i(SWITCH_LOG_TAG, "activity resumed")
     }
 
     override fun onPause() {
+        settingsActive = false
+        settingsGeneration++
         super.onPause()
         Log.i(SWITCH_LOG_TAG, "activity paused")
     }
