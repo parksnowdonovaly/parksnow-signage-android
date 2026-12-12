@@ -1,0 +1,6 @@
+<resources>
+    <string name="recovery_begin">Recover web password: %1$s</string>
+    <string name="recovery_account">Recovery account: %1$s</string>
+    <string name="recovery_help">Choose Forgot password on the web and enter this code, account name and a new password. Valid for 5 minutes and one use only. The TV PIN and media stay unchanged.</string>
+    <string name="recovery_cancel">Cancel password recovery</string>
+</resources>

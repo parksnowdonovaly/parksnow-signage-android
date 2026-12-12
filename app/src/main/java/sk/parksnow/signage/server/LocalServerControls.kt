@@ -81,6 +81,7 @@ internal fun LocalServerControls() {
                     Text(stringResource(R.string.server_setup_help))
                 }
             }
+            sk.parksnow.signage.ui.PasswordRecoveryControls()
             Button(onClick = { context.stopService(Intent(context, LocalServerService::class.java)) }) {
                 Text(stringResource(R.string.server_stop))
             }

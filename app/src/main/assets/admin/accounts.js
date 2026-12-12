@@ -1,5 +1,6 @@
 const copy = {
   sk: {
+    forgot: 'Zabudnuté heslo', backLogin: 'Späť na prihlásenie', recover: 'Nastaviť nové heslo', recoveryHelp: 'Na TV odomknite nastavenia PIN-om. V časti Webová administrácia vyberte Obnoviť webové heslo pri svojom účte. Sem zadajte zobrazené meno, jednorazový kód a nové heslo.', recovery_unavailable: 'Kód obnovy je nesprávny, vypršal alebo bol zrušený. Vytvorte nový cez odomknuté nastavenia TV.',
     changePassword: 'Zmeniť heslo', currentPassword: 'Súčasné heslo', newPassword: 'Nové heslo', passwordChanged: 'Heslo zmenené. Ostatné relácie boli odhlásené.',
     users: 'Účty', account: 'Používateľské meno', password: 'Heslo', code: '6-miestny kód z TV',
     login: 'Prihlásiť sa', setup: 'Vytvoriť prvého administrátora', logout: 'Odhlásiť sa',
@@ -20,6 +21,7 @@ const copy = {
     unavailable: 'Server neodpovedá. Skontrolujte spojenie a skúste znova.',
   },
   en: {
+    forgot: 'Forgot password', backLogin: 'Back to sign in', recover: 'Set new password', recoveryHelp: 'Unlock TV settings with your PIN. Under Web administration, choose Recover web password for your account. Enter the displayed username, one-time code and a new password here.', recovery_unavailable: 'The recovery code is incorrect, expired or cancelled. Create a new code in the unlocked TV settings.',
     changePassword: 'Change password', currentPassword: 'Current password', newPassword: 'New password', passwordChanged: 'Password changed. Other sessions were signed out.',
     users: 'Accounts', account: 'Username', password: 'Password', code: '6-digit code from the TV',
     login: 'Sign in', setup: 'Create the first administrator', logout: 'Sign out',
@@ -81,6 +83,7 @@ function button(text, action, className = 'secondary') {
 
 export function mountAccounts(root, panel, { request, publicRequest, language, onSession, onLogout }) {
   let setup;
+  let recovering = false;
   let mode = '';
   let lastLanguage;
   let who;
@@ -136,14 +139,15 @@ export function mountAccounts(root, panel, { request, publicRequest, language, o
     }
     const form = element('form', '', 'content-stack');
     const username = control(t('account'), 'username', 'text', 'username');
-    const password = control(t('password'), 'password', 'password', setup ? 'new-password' : 'current-password');
-    const submit = element('button', t(setup ? 'setup' : 'login'));
+    const password = control(t(recovering ? 'newPassword' : 'password'), 'password', 'password', setup || recovering ? 'new-password' : 'current-password');
+    const submit = element('button', t(recovering ? 'recover' : setup ? 'setup' : 'login'));
     form.append(username, password);
-    if (setup) {
+    if (setup || recovering) {
       password.querySelector('input').minLength = 12;
       form.append(control(t('code'), 'code', 'text', 'one-time-code'), element('p', t('rules')));
     }
     form.append(submit);
+    if (!setup) form.append(button(t(recovering ? 'backLogin' : 'forgot'), () => { recovering = !recovering; renderConnection(); }));
     form.addEventListener('submit', async event => {
       event.preventDefault();
       submit.disabled = true;
@@ -152,8 +156,8 @@ export function mountAccounts(root, panel, { request, publicRequest, language, o
       form.elements.password.value = '';
       if (form.elements.code) form.elements.code.value = '';
       try {
-        const session = await publicRequest(setup ? '/auth/setup' : '/auth/login', 'POST', data);
-        setup = false;
+        const session = await publicRequest(recovering ? '/auth/recover' : setup ? '/auth/setup' : '/auth/login', 'POST', data);
+        setup = false; recovering = false;
         onSession(session);
       } catch (error) {
         message(status, t(error.message), true);
@@ -165,7 +169,7 @@ export function mountAccounts(root, panel, { request, publicRequest, language, o
         submit.disabled = false;
       }
     });
-    root.replaceChildren(element('p', t(setup ? 'setupHelp' : 'ready')), form, status);
+    root.replaceChildren(element('p', t(recovering ? 'recoveryHelp' : setup ? 'setupHelp' : 'ready')), form, status);
     if (matchMedia('(pointer: fine)').matches && document.activeElement === document.body) {
       form.elements.username.focus();
     }

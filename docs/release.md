@@ -69,3 +69,9 @@ Testovacie videá HEVC 4K (dve modré snímky) a AAC tón sú generované lokál
 Philips ani pôvodné odmietnuté súbory `napoje.mp4` neboli pri vývoji dostupné na diagnostiku. Zmena odstraňuje identifikované problémy kompatibility; vyriešenie konkrétneho hlásenia musí potvrdiť opakované nahratie na fyzickej TV.
 
 Overenie 1.0.2: 34 jednotkových a 9 Android instrumentačných testov bez chyby, release lint prešiel. Na izolovanom ARM64 TV emulátore prešla aktualizácia s uchovaním účtu a PIN-u. Chrome nahral tri videá (H.264 fixture, reálne 4,4 MB H.264 video a 3840 × 2160 HEVC fixture), všetky odpovede boli HTTP 201, bez JS výnimiek. SHA-256 všetkých troch stiahnutých súborov sa zhodoval s originálmi.
+
+## Aktualizácia 1.0.3 (versionCode 5) – obnova zabudnutého hesla
+
+Podpísané APK `parksnow-5.apk` aktualizuje existujúci ParkSnow bez odinštalovania. Pridáva lokálne vydanie jednorazového kódu obnovy pre vybraného Admina za existujúcim PIN-om TV a vo webe tlačidlo **Zabudnuté heslo**. Postup a limity sú v [dokumentácii API](local-api.md#zabudnuté-webové-heslo-od-103). Médiá, PIN, ostatné účty a nastavenia sa nemenia. Pri obnove sa nahradí iba hash hesla vybraného Admina a zrušia sa doterajšie webové relácie.
+
+Overenie 1.0.3: 37 jednotkových testov, 5 Android testov autentifikácie a release lint prešli. Na podpísanej aktualizácii v izolovanom ARM64 emulátore bola obnova nedostupná za zamknutým PIN-om; po odomknutí vznikol kód pre existujúceho Admina. Chrome obnovil heslo bez znalosti starého, následné prihlásenie novým heslom prešlo a všetky tri existujúce médiá zostali prítomné.

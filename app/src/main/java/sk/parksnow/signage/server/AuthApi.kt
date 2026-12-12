@@ -28,10 +28,12 @@ internal class AuthApi(
     private val accounts: Accounts,
     setupCode: String?,
     private val now: () -> Long = { SystemClock.elapsedRealtime() },
+    private val recovery: sk.parksnow.signage.auth.PasswordRecoveryGate = sk.parksnow.signage.auth.LocalPasswordRecovery.gate,
     private val onSetup: () -> Unit,
 ) {
     private val sessions = Sessions()
     private val attempts = AttemptLimit()
+    private val recoveryAttempts = AttemptLimit()
     private val passwordSlots = Semaphore(2)
     private val accountChanges = sk.parksnow.signage.maintenance.ConfigurationLock.monitor
     fun invalidateSessions() { sessions.clear() }
@@ -46,11 +48,11 @@ internal class AuthApi(
                 if (request.method != Method.GET) return@safely methods("GET")
                 json(Status.OK, JSONObject().put("setupRequired", !accounts.initialized()))
             }
-            SETUP, LOGIN -> {
+            SETUP, LOGIN, RECOVER -> {
                 if (request.method != Method.POST) return@safely methods("POST")
-                if (!attempts.permit(request.remoteIpAddress)) return@safely limited()
+                if (!(if (request.uri == RECOVER) recoveryAttempts else attempts).permit(request.remoteIpAddress)) return@safely limited()
                 val input = body(request)
-                if (request.uri == SETUP) setup(input) else login(input)
+                when (request.uri) { SETUP -> setup(input); RECOVER -> recover(input); else -> login(input) }
             }
             else -> null
         }
@@ -117,6 +119,22 @@ internal class AuthApi(
             code = null
             onSetup()
             session(Status.CREATED, account)
+        }
+    }
+
+    private fun recover(input: JSONObject): Response = withPasswordSlot {
+        synchronized(accountChanges) {
+            val password = input.text("password")
+            require(password.length in 12..128 && password.isNotBlank())
+            val username = input.text("username").trim().lowercase(java.util.Locale.ROOT)
+            if (!recovery.consume(username, input.text("code")))
+                return@synchronized problem(Status.FORBIDDEN, "recovery_unavailable")
+            val admin = accounts.list().firstOrNull { it.username == username && it.role == Role.ADMIN }
+                ?: return@synchronized problem(Status.FORBIDDEN, "recovery_unavailable")
+            accounts.changePassword(admin, password)
+            sessions.clear()
+            sk.parksnow.signage.maintenance.AppLog.event("admin_password_recovered")
+            session(Status.OK, admin)
         }
     }
 
@@ -212,6 +230,7 @@ internal class AuthApi(
         private const val STATE = "/api/v1/auth/state"
         private const val SETUP = "/api/v1/auth/setup"
         private const val LOGIN = "/api/v1/auth/login"
+        private const val RECOVER = "/api/v1/auth/recover"
         private val TOKEN = Regex("[A-Za-z0-9_-]{43}")
     }
 }

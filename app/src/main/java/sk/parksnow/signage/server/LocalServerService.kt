@@ -104,6 +104,7 @@ class LocalServerService : Service() {
     }
 
     private suspend fun startServer(port: Int) {
+        sk.parksnow.signage.auth.LocalPasswordRecovery.gate.cancel()
         val accounts = Accounts(this)
         val (tls, setupCode) = withContext(Dispatchers.IO) {
             DeviceTls.load() to (if (accounts.initialized()) null else SetupCodes.create())
@@ -181,6 +182,7 @@ class LocalServerService : Service() {
     }
 
     override fun onDestroy() {
+        sk.parksnow.signage.auth.LocalPasswordRecovery.gate.cancel()
         sk.parksnow.signage.maintenance.AppLog.event("server_stopped")
         DisplayGate.disarm()
         sk.parksnow.signage.display.PowerGate.disarm()

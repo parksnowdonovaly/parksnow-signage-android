@@ -41,3 +41,11 @@ Správu médií, priameho poradia a časovej platnosti opisuje [dokumentácia ob
 ## Rozšírené funkcie zariadenia
 
 Nastavenia, stav a ovládanie prehrávača, zmena vlastného hesla a zablokovaný plán podielov sú popísané v [Zariadenie a prehrávanie](device-and-playback.md). Streamovaný export súborov a priame poradie sú v [Pláne médií](media-program.md). Napájanie SICP má samostatné jednorazové lokálne povolenie, pozri [Philips SICP](philips-sicp.md).
+
+## Zabudnuté webové heslo (od 1.0.3)
+
+Na TV odomknite nastavenia existujúcim štvorciferným PIN-om. V **Webová administrácia** vyberte **Obnoviť webové heslo: meno účtu**. Tlačidlá sa zobrazujú iba pre existujúcich administrátorov. TV zobrazí meno účtu a samostatný šesťmiestny kód obnovy.
+
+Na prihlasovacej stránke webu vyberte **Zabudnuté heslo**, zadajte zobrazené meno, kód a nové heslo s minimálne 12 znakmi. Po úspechu sa prihlásite novým heslom; predchádzajúce webové relácie sa zneplatnia. PIN TV, ostatné účty, médiá a konfigurácia zostávajú zachované.
+
+`POST /api/v1/auth/recover` prijíma JSON `{username, code, password}`. Vyžaduje samostatný kód vydaný z odomknutého lokálneho rozhrania; web nemá endpoint na vydanie ani čítanie kódu. Kód je viazaný na zvoleného Admina, má životnosť päť minút a najviac osem pokusov; úspech, zrušenie alebo reštart servera ho zneplatní. Neplatný, spotrebovaný alebo expirovaný kód vráti `403 recovery_unavailable`. Sieťové obmedzenie pokusov sa uplatňuje navyše, nezávisle od bežného prihlásenia. Nový kód možno vytvoriť iba na TV za PIN-om. Vydanie nového kódu zruší predchádzajúci. Kódy ani heslá sa nelogujú a neukladajú do konfigurácie.
