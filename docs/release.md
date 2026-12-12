@@ -75,3 +75,26 @@ Overenie 1.0.2: 34 jednotkových a 9 Android instrumentačných testov bez chyby
 Podpísané APK `parksnow-5.apk` aktualizuje existujúci ParkSnow bez odinštalovania. Pridáva lokálne vydanie jednorazového kódu obnovy pre vybraného Admina za existujúcim PIN-om TV a vo webe tlačidlo **Zabudnuté heslo**. Postup a limity sú v [dokumentácii API](local-api.md#zabudnuté-webové-heslo-od-103). Médiá, PIN, ostatné účty a nastavenia sa nemenia. Pri obnove sa nahradí iba hash hesla vybraného Admina a zrušia sa doterajšie webové relácie.
 
 Overenie 1.0.3: 37 jednotkových testov, 5 Android testov autentifikácie a release lint prešli. Na podpísanej aktualizácii v izolovanom ARM64 emulátore bola obnova nedostupná za zamknutým PIN-om; po odomknutí vznikol kód pre existujúceho Admina. Chrome obnovil heslo bez znalosti starého, následné prihlásenie novým heslom prešlo a všetky tri existujúce médiá zostali prítomné.
+
+## Publikovanie cez GitHub Releases
+
+GitHub CLI je na vývojovom Macu nainštalovaný. Pred prvým publikovaním sa treba prihlásiť do vlastného GitHub účtu a vytvoriť verejný repozitár. Stav prihlásenia overí `gh auth status`; súkromné prihlasovacie údaje nepatria do projektu ani APK. Podpisovanie ostáva na Macu, GitHub nedostáva distribučný kľúč.
+
+`scripts/publish-release.py` používa pripravené APK a poznámky `docs/releases/VERSION.md`. Overí SHA-256, trvalý podpis, pravidlá podpisu Android 11, package, verziu, ARM64 a vypnutý debugging. Pred nahrávaním vyžaduje verejný repozitár s oprávnením zápisu a existujúci tag `vVERSION`. Tag musí označovať zdrojový commit daného APK; skript tag automaticky nevytvára. Publikované vydanie ani odlišný súbor nikdy neprepisuje.
+
+```sh
+# Bez kontaktovania GitHubu:
+python3 scripts/publish-release.py VLASTNIK/REPOZITAR 5 1.0.3 --check-only
+
+# Po prihlásení, vytvorení repozitára a odoslaní príslušného tagu:
+python3 scripts/publish-release.py VLASTNIK/REPOZITAR 5 1.0.3
+
+# Zverejniť overený draft:
+python3 scripts/publish-release.py VLASTNIK/REPOZITAR 5 1.0.3 --publish
+```
+
+Bez `--publish` zostane vydanie draftom, ktorý TV nevidí. Skript nahrá iba APK a jeho kontrolný súčet, porovná veľkosť a GitHubom vypočítaný SHA-256 digest oboch súborov a až potom dovolí publikovanie. Pre beta vydanie použite `--beta` pri vytvorení aj publikovaní; zostáva označené prerelease a neoznačí sa ako Latest. Pri prerušení uploadu možno znova spustiť rovnaký príkaz, pokiaľ existujúce súbory a poznámky presne zodpovedajú lokálnym.
+
+Na TV s vydaním 1.0.2 už aktualizačný mechanizmus existuje. Vo webovej administrácii Admin nastaví **Nastavenia → Aktualizácie → Repozitár** na `VLASTNIK/REPOZITAR`, uloží Stable, skontroluje aktualizácie a stiahne vydanie. Nasleduje žiadosť o inštaláciu a podporované systémové potvrdenie na TV. Pri zabudnutom webovom hesle vo verzii pred 1.0.3 môže byť na zavedenie obnovy hesla ešte potrebná jednorazová aktualizácia cez USB. Prihlásenie sa neobchádza.
+
+Referencie: [GitHub CLI release create](https://cli.github.com/manual/gh_release_create), [GitHub release asset digest](https://docs.github.com/en/rest/releases/assets).
