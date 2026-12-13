@@ -80,8 +80,10 @@ def main():
     tag = f'v{args.version_name}'
     # Never create a tag against an arbitrary/default commit or replace a published release.
     api(f'repos/{args.repository}/git/ref/tags/{tag}')
-    releases = json.loads(run([gh, 'api', '--hostname', 'github.com', '--paginate', '--slurp', f'repos/{args.repository}/releases?per_page=100']))
-    existing = next((release for page in releases for release in page if release['tag_name'] == tag), None)
+    def find_release():
+        pages = json.loads(run([gh, 'api', '--hostname', 'github.com', '--paginate', '--slurp', f'repos/{args.repository}/releases?per_page=100']))
+        return next((release for page in pages for release in page if release['tag_name'] == tag), None)
+    existing = find_release()
     if existing is not None and not existing['draft']:
         raise SystemExit('Release is already published; use a new version instead of replacing it.')
     if existing is None:
@@ -90,7 +92,11 @@ def main():
         if args.beta:
             command.append('--prerelease')
         run(command)
-    release = api(f'repos/{args.repository}/releases/tags/{tag}')
+    # The by-tag endpoint does not expose drafts; authenticated listing provides the ID.
+    release = find_release()
+    if release is None or not release['draft']:
+        raise SystemExit('Expected an unpublished draft release.')
+    release_id = release['id']
     if bool(release['prerelease']) != args.beta or release.get('body', '').replace('\r\n', '\n').strip() != notes.read_text().strip():
         raise SystemExit('Existing draft channel/notes differ. Review the draft before retrying.')
     # Only these two explicitly selected files leave the Mac; no keystore or private configuration.
@@ -101,7 +107,7 @@ def main():
                 raise SystemExit('Draft contains a different asset; refusing to overwrite it.')
         else:
             run([gh, 'release', 'upload', tag, str(path), '--repo', args.repository])
-    release = api(f'repos/{args.repository}/releases/tags/{tag}')
+    release = api(f'repos/{args.repository}/releases/{release_id}')
     if {a['name'] for a in release['assets']} != {apk.name, checksum.name}:
         raise SystemExit('Unexpected draft assets; review before publishing.')
     for path in (apk, checksum):
@@ -110,6 +116,9 @@ def main():
             raise SystemExit('GitHub asset digest or size mismatch; draft was not published.')
     if args.publish:
         run([gh, 'release', 'edit', tag, '--repo', args.repository, '--draft=false', '--latest=false' if args.beta else '--latest'])
+        release = api(f'repos/{args.repository}/releases/{release_id}')
+        if release['draft']:
+            raise SystemExit('Release publication was not confirmed.')
     print(('Published: ' if args.publish else 'Verified draft: ') + release['html_url'])
 
 
