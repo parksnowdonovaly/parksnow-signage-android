@@ -13,8 +13,8 @@ android {
         applicationId = "sk.parksnow.signage"
         minSdk = 26
         targetSdk = 37
-        versionCode = providers.gradleProperty("parksnowVersionCode").orElse("6").get().toInt()
-        versionName = providers.gradleProperty("parksnowVersionName").orElse("1.0.4").get()
+        versionCode = providers.gradleProperty("parksnowVersionCode").orElse("7").get().toInt()
+        versionName = providers.gradleProperty("parksnowVersionName").orElse("1.0.5").get()
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

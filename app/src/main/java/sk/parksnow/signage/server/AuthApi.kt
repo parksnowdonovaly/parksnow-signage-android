@@ -31,7 +31,7 @@ internal class AuthApi(
     private val recovery: sk.parksnow.signage.auth.PasswordRecoveryGate = sk.parksnow.signage.auth.LocalPasswordRecovery.gate,
     private val onSetup: () -> Unit,
 ) {
-    private val sessions = Sessions()
+    private val sessions = Sessions(now)
     private val attempts = AttemptLimit()
     private val recoveryAttempts = AttemptLimit()
     private val passwordSlots = Semaphore(2)
@@ -60,6 +60,10 @@ internal class AuthApi(
 
     fun protectedEndpoint(request: IHTTPSession, actor: Account): Response? = safely {
         when (request.uri) {
+            "/api/v1/auth/session" -> {
+                if (request.method != Method.GET) return@safely methods("GET")
+                json(Status.OK, JSONObject().put("user", actor.json()))
+            }
             "/api/v1/auth/logout" -> {
                 if (request.method != Method.POST) return@safely methods("POST")
                 bearer(request)?.let(sessions::close)

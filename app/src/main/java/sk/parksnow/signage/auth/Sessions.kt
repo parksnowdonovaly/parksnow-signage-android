@@ -11,12 +11,12 @@ internal fun randomCredential(): String = Base64.encodeToString(
     Base64.NO_WRAP or Base64.NO_PADDING or Base64.URL_SAFE,
 )
 
-internal class Sessions {
+internal class Sessions(private val now: () -> Long = { SystemClock.elapsedRealtime() }) {
     private val entries = LinkedHashMap<String, Session>()
 
     @Synchronized
     fun open(account: Account): String {
-        val now = SystemClock.elapsedRealtime()
+        val now = now()
         prune(now)
         if (entries.size >= 128) entries.remove(entries.keys.first())
         val token = randomCredential()
@@ -26,7 +26,7 @@ internal class Sessions {
 
     @Synchronized
     fun find(token: String): Account? {
-        val now = SystemClock.elapsedRealtime()
+        val now = now()
         prune(now)
         val session = entries[key(token)] ?: return null
         session.touchedAt = now

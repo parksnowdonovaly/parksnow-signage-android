@@ -44,4 +44,4 @@ Oficiálny zdroj Android APK: [parksnowdonovaly/parksnow-signage-android](https:
 
 Vo webovej administrácii otvorte **Nastavenia → Aktualizácie**, zadajte repozitár `parksnowdonovaly/parksnow-signage-android` a kanál **Stable**. Uložte, skontrolujte aktualizácie a stiahnite dostupnú verziu. Inštalácia vyžaduje potvrdenie na TV. Aplikáciu neodinštalujte; aktualizácia s rovnakým podpisom zachová dáta.
 
-Vydanie 1.0.4 (`parksnow-6.apk`) prináša prehľadnú správu používateľov Admin a Editor. Obsahuje aj obnovu zabudnutého webového hesla cez PIN-om chránené nastavenia TV. [Poznámky k vydaniu](docs/releases/1.0.4.md). GitHub účet ani token nie sú na TV potrebné.
+Vydanie 1.0.5 (`parksnow-7.apk`) zachováva prihlásenie po obnovení stránky a obsahuje správu používateľov Admin a Editor. Obsahuje aj obnovu zabudnutého webového hesla cez PIN-om chránené nastavenia TV. [Poznámky k vydaniu](docs/releases/1.0.5.md). GitHub účet ani token nie sú na TV potrebné.

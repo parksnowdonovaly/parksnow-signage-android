@@ -20,7 +20,7 @@ Heslá sú uložené v súkromnom úložisku mimo automatických záloh ako PBKD
 
 ## REST API
 
-Všetky dátové trasy vyžadujú reláciu. Po úspešnom prihlásení posielajte v hlavičke `Authorization: Bearer …` hodnotu `token` z odpovede. Relácia zanikne po odhlásení, odstránení účtu, reštarte servera, 30 minútach bez API aktivity alebo najneskôr po ôsmich hodinách. Web uchováva token iba v pamäti otvorenej stránky. Pri neplatnej relácii API vráti `401`, pri nedostatočnej role `403`. Zmeny a prihlasovanie posielajte cez HTTPS.
+Všetky dátové trasy vyžadujú reláciu. Po úspešnom prihlásení posielajte v hlavičke `Authorization: Bearer …` hodnotu `token` z odpovede. Relácia zanikne po odhlásení, odstránení účtu, reštarte servera, 30 minútach bez API aktivity alebo najneskôr po ôsmich hodinách. Od 1.0.5 web uchováva token aj v sessionStorage aktuálnej karty a po refreshi overí identitu cez `/api/v1/auth/session`. Pri neplatnej relácii API vráti `401`, pri nedostatočnej role `403`. Zmeny a prihlasovanie posielajte cez HTTPS.
 
 | Metóda a cesta | Telo alebo výsledok |
 | --- | --- |
@@ -57,3 +57,11 @@ Admin otvorí **Používatelia** v bočnom menu alebo v Nastaveniach. Formulár 
 Admin má plnú správu obsahu, používateľov, systémových nastavení a údržby. Editor spravuje obsah vrátane médií, poradia, harmonogramov a oznamov; môže meniť vlastné heslo cez Môj účet. API odmieta jeho prístup ku `/api/v1/users`, `/api/v1/settings`, ovládaniu Philips a údržbe. Skrytie administrátorských odkazov vo webe nenahrádza serverovú kontrolu oprávnení.
 
 Existujúce API zostáva kompatibilné: `GET /api/v1/users` vracia mená a roly, `POST` prijíma `{username,password,role}` s hodnotou `ADMIN` alebo `EDITOR`, `DELETE` prijíma `{username}`. Heslá, soli a hashe sa nikdy nevracajú. Duplicitné meno alebo zakázané odstránenie vracia 409, neplatný vstup 400. Odstránenie zneplatní relácie daného účtu; vlastný účet ani posledný Admin sa nedá odstrániť. Obnova hesla Admina cez PIN na TV z verzie 1.0.3 zostáva dostupná.
+
+## Obnovenie webovej relácie (1.0.5)
+
+`GET /api/v1/auth/session` vyžaduje platný Bearer token a vracia iba `{user:{username,role}}`. Iná metóda vracia 405, chýbajúca/neplatná/vypršaná/zrušená relácia 401. Odpoveď má `Cache-Control: no-store`; nevracia token ani heslo.
+
+Web uchováva nepriehľadný token v `sessionStorage` aktuálnej karty prehliadača (nie heslo, nie lokálne uloženú rolu). Po refreshi overí identitu cez nový endpoint pred otvorením administrácie. Pri 401, odhlásení alebo obnove konfigurácie token vymaže. Zmena hesla nahradí uložený token novým. Pri dočasnom výpadku siete token nevymaže; opätovné načítanie skúsi overenie znovu. Ak prehliadač sessionStorage zakáže, zostáva funkčné prihlásenie v pamäti aktuálnej stránky.
+
+Zachované limity servera: 30 minút bez autentifikovaných požiadaviek a najviac 8 hodín od prihlásenia. Otvorená administrácia posiela stavové požiadavky, preto limit nečinnosti nie je meraním pohybu myši. Reštart servera ukončí všetky relácie. Funkcia nesľubuje trvalé prihlásenie po zatvorení prehliadača; jeho obnova kariet môže sessionStorage obnoviť, ale platnosť vždy rozhoduje server.

@@ -44,6 +44,16 @@ const preferences = {
   },
 };
 let language = preferences.get('parksnow-language') === 'en' ? 'en' : 'sk';
+// Keep only the opaque credential in this tab; account identity is always read from the server.
+const sessionKey = 'parksnow-session';
+function storedSession(value) {
+  try {
+    if (value === undefined) return sessionStorage.getItem(sessionKey) || '';
+    if (value) sessionStorage.setItem(sessionKey, value);
+    else sessionStorage.removeItem(sessionKey);
+  } catch { /* Storage may be disabled; normal in-memory sign-in still works. */ }
+  return '';
+}
 let token = '';
 let user;
 let currentRequest;
@@ -63,6 +73,7 @@ const accounts = mountAccounts(element('account-connection'), element('users-vie
 
 function signedIn(session) {
   token = session.token;
+  storedSession(token);
   user = session.user;
   state = 'loading';
   errorKey = undefined;
@@ -72,6 +83,7 @@ function signedIn(session) {
 
 async function signOut() {
   const credential = token;
+  storedSession('');
   try {
     await request('/auth/logout', 'POST');
   } catch {
@@ -166,6 +178,7 @@ function clearConnection(nextError) {
   currentRequest = undefined;
   clearTimeout(retry);
   token = '';
+  storedSession('');
   user = undefined;
   if (location.hash !== '#connection') location.hash = 'connection';
   snapshot = undefined;
@@ -292,4 +305,25 @@ applyTheme(preferences.get('parksnow-theme'));
 updateNavigation();
 render();
 
-accounts.start();
+async function restoreSession() {
+  const saved = storedSession();
+  if (/^[A-Za-z0-9_-]{43}$/.test(saved)) {
+    token = saved;
+    try {
+      const session = await request('/auth/session');
+      if (token !== saved) return;
+      if (!session.user || typeof session.user.username !== 'string' || !['ADMIN', 'EDITOR'].includes(session.user.role)) {
+        clearConnection('rejected');
+      } else {
+        signedIn({ token: saved, user: session.user });
+      }
+    } catch (error) {
+      // 401 already clears storage. A temporary outage must not discard a valid stored session.
+      if (token === saved) {
+        token = ''; state = 'error'; errorKey = 'unavailable'; render();
+      }
+    }
+  } else if (saved) storedSession('');
+  await accounts.start();
+}
+restoreSession();
