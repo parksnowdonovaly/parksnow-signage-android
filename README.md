@@ -37,3 +37,11 @@ Architektúra počíta s oddelením Android prehrávača, úložiska a plánovan
 ## Distribučné APK
 
 [Trvalý podpis, zostavenie vydania a prvá inštalácia na Philips](docs/release.md).
+
+## Aktualizácie cez GitHub
+
+Oficiálny zdroj Android APK: [parksnowdonovaly/parksnow-signage-android](https://github.com/parksnowdonovaly/parksnow-signage-android/releases).
+
+Vo webovej administrácii otvorte **Nastavenia → Aktualizácie**, zadajte repozitár `parksnowdonovaly/parksnow-signage-android` a kanál **Stable**. Uložte, skontrolujte aktualizácie a stiahnite dostupnú verziu. Inštalácia vyžaduje potvrdenie na TV. Aplikáciu neodinštalujte; aktualizácia s rovnakým podpisom zachová dáta.
+
+Vydanie 1.0.3 (`parksnow-5.apk`) pridáva obnovu zabudnutého webového hesla cez PIN-om chránené nastavenia TV. [Poznámky k vydaniu](docs/releases/1.0.3.md). GitHub účet ani token nie sú na TV potrebné.

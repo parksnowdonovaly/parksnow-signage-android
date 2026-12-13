@@ -14,7 +14,7 @@ Obnova používa zdieľaný zámok metadát a perzistentný transakčný záznam
 
 ## Aktualizácie
 
-GitHub repozitár zatiaľ nie je vytvorený. Zdroj zostáva prázdny a kontrola upozorní na chýbajúce nastavenie. Keď bude existovať verejný repozitár, zadajte `vlastnik/repozitar`. Token ani platený server nie sú potrebné. Kontrola je manuálna, bez prístupu na internet pri bežnom prehrávaní.
+Oficiálny repozitár Android aplikácie je `parksnowdonovaly/parksnow-signage-android`. Túto hodnotu jednorazovo uložte v nastaveniach aktualizácií; doterajšie APK majú zdroj predvolene prázdny. Token ani platený server nie sú potrebné. Repozitár `parksnowdonovaly/parksnow-signage` patrí pôvodnému Anthiasu a nie je zdrojom Android APK. Kontrola je manuálna, bez prístupu na internet pri bežnom prehrávaní.
 
 - Stable vyberá publikované vydania bez príznaku prerelease. Beta zahŕňa aj prerelease.
 - Z najnovších 100 vydaní sa vyberá najvyššie `versionCode` väčšie než nainštalované. Súbor musí mať názov `parksnow-VERSION_CODE.apk`, napríklad `parksnow-2.apk`, a GitHubom poskytovaný SHA-256 `digest`.
