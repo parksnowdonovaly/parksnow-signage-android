@@ -493,3 +493,15 @@ body.signed-out { color-scheme:dark; color:#edf7ff; background:#081d2b; }
 #maintenance-view > .panel > .metrics dd { font-size:clamp(1rem,2vw,1.3rem); }
 
 .setup-code-input { font-variant-numeric: tabular-nums; letter-spacing: .15em; }
+
+/* User management: lightweight, locally rendered; no polling or additional libraries. */
+.account-permissions, .accounts-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; align-items:start; }
+.account-permissions h2, .accounts-grid h2 { margin-top:0; font-size:1.35rem; }
+.account-permissions p, .account-help { color:var(--muted); line-height:1.6; margin:0; }
+.account-row { display:flex; align-items:center; gap:16px; padding:16px 0; border-top:1px solid var(--line); flex-wrap:wrap; }
+.account-identity { flex:1; min-width:0; overflow-wrap:anywhere; }
+.account-identity small { display:block; color:var(--muted); margin-top:4px; }
+.account-role { border:1px solid var(--line); border-radius:6px; padding:4px 10px; font-size:.9rem; }
+.account-row button { font-size:.85rem; padding:8px 12px; }
+@media(max-width:1000px) { .accounts-grid { grid-template-columns:1fr; } }
+@media(max-width:550px) { .account-permissions { grid-template-columns:1fr; gap:12px; } .account-row { gap:10px; } }

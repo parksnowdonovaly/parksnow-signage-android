@@ -2,11 +2,11 @@ const copy = {
   sk: {
     forgot: 'Zabudnuté heslo', backLogin: 'Späť na prihlásenie', recover: 'Nastaviť nové heslo', recoveryHelp: 'Na TV odomknite nastavenia PIN-om. V časti Webová administrácia vyberte Obnoviť webové heslo pri svojom účte. Sem zadajte zobrazené meno, jednorazový kód a nové heslo.', recovery_unavailable: 'Kód obnovy je nesprávny, vypršal alebo bol zrušený. Vytvorte nový cez odomknuté nastavenia TV.',
     changePassword: 'Zmeniť heslo', currentPassword: 'Súčasné heslo', newPassword: 'Nové heslo', passwordChanged: 'Heslo zmenené. Ostatné relácie boli odhlásené.',
-    users: 'Účty', account: 'Používateľské meno', password: 'Heslo', code: '6-miestny kód z TV',
+    users: 'Používatelia', account: 'Používateľské meno', password: 'Heslo', code: '6-miestny kód z TV',
     login: 'Prihlásiť sa', setup: 'Vytvoriť prvého administrátora', logout: 'Odhlásiť sa',
     setupHelp: 'Pred zadaním kódu porovnajte odtlačok certifikátu s odtlačkom na obrazovke ParkSnow.',
     ready: 'Prihláste sa a spravujte prehrávanie na obrazovke.', loading: 'Overujem nastavenie účtov…', retry: 'Skúsiť znova',
-    addUser: 'Pridať účet', remove: 'Odstrániť účet', role: 'Rola',
+    addUser: 'Vytvoriť používateľa', newUser: 'Nový používateľ', userList: 'Existujúci používatelia', you: 'Váš účet', confirmPassword: 'Zopakovať heslo', passwordMismatch: 'Heslá sa nezhodujú.', usersHelp: 'Účty platia pre túto obrazovku. Používateľov môže vytvárať a odstraňovať iba Admin.', adminHelp: 'Úplná správa obsahu, používateľov, nastavení, záloh a aktualizácií.', editorHelp: 'Správa médií, poradia, harmonogramov a oznamov. Bez správy používateľov a systémových nastavení.', usernameHelp: '3–32 znakov: písmená a–z, číslice, bodka, pomlčka alebo podčiarkovník. Začnite písmenom alebo číslicou.', userCreated: 'Používateľ bol vytvorený.', usersLoading: 'Načítavam používateľov…', userLimit: 'Dosiahnutý limit 32 používateľov.', remove: 'Odstrániť účet', role: 'Rola',
     rules: 'Meno má 3 až 32 znakov. Heslo musí mať aspoň 12 znakov.',
     confirmDelete: 'Odstrániť tento účet a ukončiť jeho relácie?', saved: 'Účty aktualizované.',
     invalid_credentials: 'Meno alebo heslo je nesprávne.',
@@ -23,11 +23,11 @@ const copy = {
   en: {
     forgot: 'Forgot password', backLogin: 'Back to sign in', recover: 'Set new password', recoveryHelp: 'Unlock TV settings with your PIN. Under Web administration, choose Recover web password for your account. Enter the displayed username, one-time code and a new password here.', recovery_unavailable: 'The recovery code is incorrect, expired or cancelled. Create a new code in the unlocked TV settings.',
     changePassword: 'Change password', currentPassword: 'Current password', newPassword: 'New password', passwordChanged: 'Password changed. Other sessions were signed out.',
-    users: 'Accounts', account: 'Username', password: 'Password', code: '6-digit code from the TV',
+    users: 'Users', account: 'Username', password: 'Password', code: '6-digit code from the TV',
     login: 'Sign in', setup: 'Create the first administrator', logout: 'Sign out',
     setupHelp: 'Before entering the code, compare the certificate fingerprint with the one on the ParkSnow screen.',
     ready: 'Sign in to manage playback on your display.', loading: 'Checking account setup…', retry: 'Try again',
-    addUser: 'Add account', remove: 'Delete account', role: 'Role',
+    addUser: 'Create user', newUser: 'New user', userList: 'Existing users', you: 'Your account', confirmPassword: 'Repeat password', passwordMismatch: 'Passwords do not match.', usersHelp: 'Accounts belong to this display. Only an Admin can create and delete users.', adminHelp: 'Full management of content, users, settings, backups and updates.', editorHelp: 'Manage media, order, schedules and announcements. No access to users or system settings.', usernameHelp: '3–32 characters: a–z, digits, dot, hyphen or underscore. Start with a letter or digit.', userCreated: 'User created.', usersLoading: 'Loading users…', userLimit: 'The limit of 32 users has been reached.', remove: 'Delete account', role: 'Role',
     rules: 'Usernames have 3 to 32 characters. Passwords must have at least 12 characters.',
     confirmDelete: 'Delete this account and end its sessions?', saved: 'Accounts updated.',
     invalid_credentials: 'Incorrect username or password.',
@@ -89,6 +89,7 @@ export function mountAccounts(root, panel, { request, publicRequest, language, o
   let who;
   let generation = 0;
   let users = [];
+  let usersLoaded = false;
   let notice;
   let problem;
   const t = key => accountText(language(), key) || accountText(language(), 'unavailable');
@@ -181,6 +182,7 @@ export function mountAccounts(root, panel, { request, publicRequest, language, o
       const response = await request('/users');
       if (current !== generation) return;
       users = response.users;
+      usersLoaded = true;
       problem = undefined;
     } catch (error) {
       if (current !== generation) return;
@@ -194,13 +196,19 @@ export function mountAccounts(root, panel, { request, publicRequest, language, o
     const status = element('p', '', 'content-message');
     status.setAttribute('role', 'status');
     if (problem || notice) message(status, t(problem || notice), Boolean(problem));
-    const list = element('div', '', 'content-stack');
+    const list = element('section', '', 'panel content-stack');
+    list.append(element('h2', t('userList')));
+    if (!usersLoaded) list.append(element('p', t('usersLoading')));
+    if (problem) list.append(button(t('retry'), loadUsers));
     for (const user of users) {
-      const row = element('div', '', 'record');
-      row.append(element('strong', user.username), element('span', user.role === 'ADMIN' ? 'Admin' : 'Editor'));
+      const row = element('div', '', 'account-row');
+      const identity = element('div', '', 'account-identity');
+      identity.append(element('strong', user.username));
+      if (user.username === who.username) identity.append(element('small', t('you')));
+      row.append(identity, element('span', user.role === 'ADMIN' ? 'Admin' : 'Editor', 'account-role'));
       if (user.username !== who.username) {
         row.append(button(t('remove'), async event => {
-          if (!window.confirm(t('confirmDelete'))) return;
+          if (!window.confirm(`${user.username}: ${t('confirmDelete')}`)) return;
           const trigger = event.currentTarget;
           trigger.disabled = true;
           try {
@@ -216,10 +224,17 @@ export function mountAccounts(root, panel, { request, publicRequest, language, o
       }
       list.append(row);
     }
-    const form = element('form', '', 'panel content-stack');
+    const form = element('form', '', 'panel content-stack account-create');
+    form.append(element('h2', t('newUser')));
     const name = control(t('account'), 'username', 'text', 'off');
+    const usernameInput = name.querySelector('input');
+    usernameInput.minLength = 3; usernameInput.pattern = '[A-Za-z0-9][A-Za-z0-9_.\\-]{2,31}';
+    usernameInput.autocapitalize = 'none';
     const password = control(t('password'), 'password', 'password', 'new-password');
     password.querySelector('input').minLength = 12;
+    const confirmation = control(t('confirmPassword'), 'confirmPassword', 'password', 'new-password');
+    confirmation.querySelector('input').maxLength = 128;
+    confirmation.querySelector('input').minLength = 12;
     const roleLabel = element('label', t('role'), 'field');
     const roles = element('select');
     roles.name = 'role';
@@ -229,16 +244,26 @@ export function mountAccounts(root, panel, { request, publicRequest, language, o
       roles.append(option);
     }
     roleLabel.append(roles);
-    const submit = element('button', t('addUser'));
-    form.append(name, password, roleLabel, element('p', t('rules')), submit);
+    const roleHelp = element('p', t('editorHelp'), 'account-help');
+    roleHelp.id = 'account-role-help'; roles.setAttribute('aria-describedby', roleHelp.id);
+    roles.addEventListener('change', () => { roleHelp.textContent = t(roles.value === 'ADMIN' ? 'adminHelp' : 'editorHelp'); });
+    const submit = element('button', t('addUser')); submit.type = 'submit';
+    submit.disabled = !usersLoaded || Boolean(problem) || users.length >= 32;
+    form.append(name, element('p', t('usernameHelp'), 'account-help'), roleLabel, roleHelp, password, confirmation, element('p', t('rules'), 'account-help'), submit);
+    if (users.length >= 32) form.append(element('p', t('userLimit')));
     form.addEventListener('submit', async event => {
       event.preventDefault();
       submit.disabled = true;
       const data = Object.fromEntries(new FormData(form));
-      form.elements.password.value = '';
+      if (data.password !== data.confirmPassword) {
+        message(status, t('passwordMismatch'), true);
+        form.elements.confirmPassword.focus(); submit.disabled = false; return;
+      }
+      delete data.confirmPassword;
+      form.elements.password.value = ''; form.elements.confirmPassword.value = '';
       try {
         await request('/users', 'POST', data);
-        notice = 'saved';
+        notice = 'userCreated';
         await loadUsers();
       } catch (error) {
         message(status, t(error.message), true);
@@ -246,7 +271,13 @@ export function mountAccounts(root, panel, { request, publicRequest, language, o
         submit.disabled = false;
       }
     });
-    panel.replaceChildren(element('h1', t('users')), status, list, form);
+    const rolesSummary = element('div', '', 'account-permissions');
+    for (const [title, key] of [['Admin', 'adminHelp'], ['Editor', 'editorHelp']]) {
+      const card = element('section', '', 'panel');
+      card.append(element('h2', title), element('p', t(key))); rolesSummary.append(card);
+    }
+    const columns = element('div', '', 'accounts-grid'); columns.append(list, form);
+    panel.replaceChildren(element('h1', t('users')), element('p', t('usersHelp')), rolesSummary, status, columns);
   }
 
   return {
@@ -256,6 +287,7 @@ export function mountAccounts(root, panel, { request, publicRequest, language, o
       if (who && !user) {
         ++generation;
         users = [];
+        usersLoaded = false;
         notice = undefined;
         problem = undefined;
         panel.replaceChildren();

@@ -98,3 +98,9 @@ Bez `--publish` zostane vydanie draftom, ktorý TV nevidí. Skript nahrá iba AP
 Na TV s vydaním 1.0.2 už aktualizačný mechanizmus existuje. Vo webovej administrácii Admin nastaví **Nastavenia → Aktualizácie → Repozitár** na `VLASTNIK/REPOZITAR`, uloží Stable, skontroluje aktualizácie a stiahne vydanie. Nasleduje žiadosť o inštaláciu a podporované systémové potvrdenie na TV. Pri zabudnutom webovom hesle vo verzii pred 1.0.3 môže byť na zavedenie obnovy hesla ešte potrebná jednorazová aktualizácia cez USB. Prihlásenie sa neobchádza.
 
 Referencie: [GitHub CLI release create](https://cli.github.com/manual/gh_release_create), [GitHub release asset digest](https://docs.github.com/en/rest/releases/assets).
+
+## Aktualizácia 1.0.4 (versionCode 6) – používatelia Admin a Editor
+
+Správa účtov je dostupná priamo v bočnom menu **Používatelia** pre Admina. Obsahuje popis oboch rolí, zoznam účtov, označenie vlastného účtu a formulár vytvorenia s predvolenou rolou Editor a potvrdením hesla. Zachováva existujúce API a uložené účty. Nepridáva závislosti ani prácu na pozadí. Podrobnosti sú v [poznámkach vydania](releases/1.0.4.md).
+
+Overenie: 37 jednotkových testov, release lint a štyri instrumentačné testy (vytváranie oboch rolí a ich prihlásenie, duplicitné/neplatné účty, trvalosť účtov, zmena hesla, zakázané operácie Editora, ochrana vlastného/posledného Admina a zrušenie relácií odstráneného účtu) prešli. Na izolovanom ARM64 TV emulátore prešla podpísaná aktualizácia 1.0.3 → 1.0.4 so zachovaním účtu, zamknutého PIN-u a troch médií. Chrome overil vytvorenie oboch rolí, nesúhlas hesiel, prihlásenie oboch nových používateľov, nedostupnosť správy účtov Editorovi, SK/EN a desktop/mobile bez JavaScript výnimiek. Inštalácia v teste prebehla cez ADB; potvrdenie aktualizácie cez PackageInstaller na fyzickom Philipse tento test nenahrádza.

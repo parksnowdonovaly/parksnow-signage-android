@@ -49,3 +49,11 @@ Na TV odomknite nastavenia existujúcim štvorciferným PIN-om. V **Webová admi
 Na prihlasovacej stránke webu vyberte **Zabudnuté heslo**, zadajte zobrazené meno, kód a nové heslo s minimálne 12 znakmi. Po úspechu sa prihlásite novým heslom; predchádzajúce webové relácie sa zneplatnia. PIN TV, ostatné účty, médiá a konfigurácia zostávajú zachované.
 
 `POST /api/v1/auth/recover` prijíma JSON `{username, code, password}`. Vyžaduje samostatný kód vydaný z odomknutého lokálneho rozhrania; web nemá endpoint na vydanie ani čítanie kódu. Kód je viazaný na zvoleného Admina, má životnosť päť minút a najviac osem pokusov; úspech, zrušenie alebo reštart servera ho zneplatní. Neplatný, spotrebovaný alebo expirovaný kód vráti `403 recovery_unavailable`. Sieťové obmedzenie pokusov sa uplatňuje navyše, nezávisle od bežného prihlásenia. Nový kód možno vytvoriť iba na TV za PIN-om. Vydanie nového kódu zruší predchádzajúci. Kódy ani heslá sa nelogujú a neukladajú do konfigurácie.
+
+## Správa používateľov vo verzii 1.0.4
+
+Admin otvorí **Používatelia** v bočnom menu alebo v Nastaveniach. Formulár vyžaduje meno (3–32 znakov, písmená a–z, číslice, bodka, pomlčka alebo podčiarkovník), rolu a dvakrát rovnaké heslo s 12–128 znakmi. Meno začína písmenom alebo číslicou a server ho normalizuje na malé písmená. Predvolená rola je Editor. Limit je 32 účtov na jednu TV. Účty sa automaticky nesynchronizujú medzi televízormi.
+
+Admin má plnú správu obsahu, používateľov, systémových nastavení a údržby. Editor spravuje obsah vrátane médií, poradia, harmonogramov a oznamov; môže meniť vlastné heslo cez Môj účet. API odmieta jeho prístup ku `/api/v1/users`, `/api/v1/settings`, ovládaniu Philips a údržbe. Skrytie administrátorských odkazov vo webe nenahrádza serverovú kontrolu oprávnení.
+
+Existujúce API zostáva kompatibilné: `GET /api/v1/users` vracia mená a roly, `POST` prijíma `{username,password,role}` s hodnotou `ADMIN` alebo `EDITOR`, `DELETE` prijíma `{username}`. Heslá, soli a hashe sa nikdy nevracajú. Duplicitné meno alebo zakázané odstránenie vracia 409, neplatný vstup 400. Odstránenie zneplatní relácie daného účtu; vlastný účet ani posledný Admin sa nedá odstrániť. Obnova hesla Admina cez PIN na TV z verzie 1.0.3 zostáva dostupná.
